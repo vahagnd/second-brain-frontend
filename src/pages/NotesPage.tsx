@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator'
 interface SearchParams {
   search?: string
   search_type?: 'semantic' | 'like'
+  top_k?: number
 }
 
 export function NotesPage() {
@@ -24,8 +25,12 @@ export function NotesPage() {
   const total = data?.total ?? 0
   const isSearchActive = Boolean(searchParams.search)
 
-  const handleSearch = (query: string, searchType: 'semantic' | 'like') => {
-    setSearchParams({ search: query, search_type: searchType })
+  const handleSearch = (query: string, searchType: 'semantic' | 'like', topK: number) => {
+    setSearchParams({
+      search: query,
+      search_type: searchType,
+      ...(searchType === 'semantic' ? { top_k: topK } : {}),
+    })
   }
 
   const handleClear = () => {
