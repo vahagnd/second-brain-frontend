@@ -84,8 +84,13 @@ export function NoteDetailPage() {
                 Note #{note.id}
               </h1>
               <p className="text-sm text-slate-500 mt-1">
-                Created: {formatDate(note.created_at)}
+                created_at: {formatDate(note.created_at)}
               </p>
+              {note.updated_at && note.updated_at !== note.created_at && (
+                <p className="text-sm text-slate-500 mt-0.5">
+                  updated_at: {formatDate(note.updated_at)}
+                </p>
+              )}
             </div>
 
             <Separator />

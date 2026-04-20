@@ -9,6 +9,7 @@ export interface NoteDetail {
   id: number;
   content: string;
   created_at: string; // ISO 8601 string, e.g. "2026-04-14T10:30:00+00:00"
+  updated_at?: string; // ISO 8601 string; present when the backend returns it
 }
 
 export interface NoteWithScore extends Note {

@@ -132,10 +132,10 @@ export function NotesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="id">Sort: ID</SelectItem>
-                    <SelectItem value="content">Sort: Content</SelectItem>
-                    <SelectItem value="created_at">Sort: Created</SelectItem>
-                    <SelectItem value="updated_at">Sort: Updated</SelectItem>
+                    <SelectItem value="id">id</SelectItem>
+                    <SelectItem value="content">content</SelectItem>
+                    <SelectItem value="created_at">created_at</SelectItem>
+                    <SelectItem value="updated_at">updated_at</SelectItem>
                   </SelectContent>
                 </Select>
 
@@ -144,8 +144,8 @@ export function NotesPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="desc">Desc</SelectItem>
-                    <SelectItem value="asc">Asc</SelectItem>
+                    <SelectItem value="desc">desc</SelectItem>
+                    <SelectItem value="asc">asc</SelectItem>
                   </SelectContent>
                 </Select>
               </>
