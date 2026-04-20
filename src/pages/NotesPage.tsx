@@ -17,6 +17,9 @@ import {
 
 type SortBy = 'id' | 'content' | 'created_at' | 'updated_at'
 type OrderBy = 'asc' | 'desc'
+type PageLimit = 5 | 10 | 15 | 20
+
+const PAGE_LIMIT_OPTIONS: PageLimit[] = [5, 10, 15, 20]
 
 interface SearchParams {
   search?: string
@@ -28,18 +31,20 @@ export function NotesPage() {
   const [searchParams, setSearchParams] = useState<SearchParams>({})
   const [sortBy, setSortBy] = useState<SortBy>('id')
   const [orderBy, setOrderBy] = useState<OrderBy>('desc')
+  const [limit, setLimit] = useState<PageLimit>(5)
   const [page, setPage] = useState(1)
 
   const isSemanticSearch =
     Boolean(searchParams.search) && searchParams.search_type === 'semantic'
 
   const { data, isLoading, isError, isFetching } = useQuery({
-    queryKey: ['notes', searchParams, sortBy, orderBy, page],
+    queryKey: ['notes', searchParams, sortBy, orderBy, limit, page],
     queryFn: () =>
       getNotes({
         ...searchParams,
         sort_by: sortBy,
         order_by: orderBy,
+        limit,
         page,
       }),
   })
@@ -74,6 +79,12 @@ export function NotesPage() {
     if (!value) return
     setPage(1)
     setOrderBy(value)
+  }
+
+  const handleLimitChange = (value: string | null) => {
+    if (!value) return
+    setPage(1)
+    setLimit(Number(value) as PageLimit)
   }
 
   return (
@@ -139,6 +150,20 @@ export function NotesPage() {
                 </Select>
               </>
             )}
+
+            {/* Page limit selector — always visible */}
+            <Select value={String(limit)} onValueChange={handleLimitChange}>
+              <SelectTrigger className="h-8 w-20 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_LIMIT_OPTIONS.map((opt) => (
+                  <SelectItem key={opt} value={String(opt)}>
+                    {opt} / page
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
             {isSearchActive && (
               <button
