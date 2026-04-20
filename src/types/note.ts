@@ -18,6 +18,9 @@ export interface NoteWithScore extends Note {
 export interface NoteListResponse {
   total: number;
   search_type: 'semantic' | 'like' | null;
+  page: number;
+  limit: number;
+  pages: number;
   items: Note[] | NoteWithScore[];
 }
 

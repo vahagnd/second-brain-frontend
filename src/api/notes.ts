@@ -6,6 +6,10 @@ export const getNotes = async (params?: {
   search?: string;
   search_type?: 'semantic' | 'like';
   top_k?: number;
+  sort_by?: 'id' | 'content' | 'created_at' | 'updated_at';
+  order_by?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
 }): Promise<NoteListResponse> => {
   const { data } = await apiClient.get('/notes', { params });
   return data;
