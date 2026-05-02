@@ -1,0 +1,381 @@
+.notes-page {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+/* Header */
+.notes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.notes-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.btn-link {
+  color: #4a6cf7;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid #4a6cf7;
+  border-radius: 5px;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn-link:hover {
+  background: #4a6cf7;
+  color: #fff;
+}
+
+.btn-logout {
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  color: #555;
+  transition: background 0.2s;
+}
+
+.btn-logout:hover {
+  background: #f0f0f0;
+}
+
+/* Controls */
+.controls {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.search-row,
+.sort-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #4a6cf7;
+}
+
+.select {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  background: #fff;
+  outline: none;
+}
+
+.sort-row label {
+  font-size: 0.85rem;
+  color: #555;
+  font-weight: 600;
+}
+
+/* Buttons */
+.btn-primary {
+  padding: 0.5rem 1rem;
+  background: #4a6cf7;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #3a5ce5;
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  padding: 0.5rem 1rem;
+  background: #fff;
+  color: #4a6cf7;
+  border: 1px solid #4a6cf7;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.btn-secondary:hover {
+  background: #eef1ff;
+}
+
+/* Create Section */
+.create-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+
+.create-section h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  color: #333;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.note-textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.95rem;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+}
+
+.note-textarea:focus {
+  border-color: #4a6cf7;
+}
+
+/* Conflict Box */
+.conflict-box {
+  margin-top: 1rem;
+  background: #fff8e1;
+  border: 1px solid #ffe082;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.conflict-message {
+  font-weight: 600;
+  color: #e65100;
+  margin-bottom: 0.5rem;
+}
+
+.conflict-hint {
+  font-size: 0.85rem;
+  color: #555;
+  margin-bottom: 0.5rem;
+}
+
+.similar-notes-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.similar-note-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #ffe082;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  gap: 1rem;
+}
+
+.similar-note-item .note-content {
+  font-size: 0.9rem;
+  color: #333;
+  flex: 1;
+}
+
+.similar-note-item .note-score {
+  font-size: 0.8rem;
+  color: #888;
+  white-space: nowrap;
+}
+
+.conflict-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Error */
+.error-message {
+  color: #d32f2f;
+  font-size: 0.85rem;
+  background: #fdecea;
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+}
+
+/* Notes List */
+.notes-list-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.total-count {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.loading-msg {
+  text-align: center;
+  color: #888;
+  padding: 1.5rem 0;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.note-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  transition: box-shadow 0.15s;
+}
+
+.note-card:hover {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.note-card-body {
+  flex: 1;
+}
+
+.note-text {
+  font-size: 0.95rem;
+  color: #222;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.note-meta {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.note-date {
+  font-size: 0.78rem;
+  color: #aaa;
+}
+
+.note-score-badge {
+  font-size: 0.78rem;
+  background: #e8f0fe;
+  color: #4a6cf7;
+  border-radius: 12px;
+  padding: 0.1rem 0.5rem;
+  font-weight: 600;
+}
+
+.btn-delete {
+  background: transparent;
+  border: none;
+  color: #bbb;
+  font-size: 1rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+
+.btn-delete:hover {
+  color: #d32f2f;
+  background: #fdecea;
+}
+
+.empty-msg {
+  text-align: center;
+  color: #aaa;
+  padding: 2rem 0;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f0f0f0;
+}
+
+.btn-page {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  background: #fff;
+  font-size: 0.9rem;
+  color: #444;
+  transition: background 0.15s;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: #f0f0f0;
+}
+
+.btn-page:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-info {
+  font-size: 0.9rem;
+  color: #555;
+}

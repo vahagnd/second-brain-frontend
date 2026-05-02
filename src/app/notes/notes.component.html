@@ -1,0 +1,113 @@
+<div class="notes-page">
+  <!-- Header -->
+  <header class="notes-header">
+    <h1 class="notes-title">My Notes</h1>
+    <div class="header-actions">
+      <a *ngIf="isAdmin" routerLink="/admin" class="btn-link">Admin Panel</a>
+      <button class="btn-logout" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Search & Filters -->
+  <section class="controls">
+    <div class="search-row">
+      <input
+        class="search-input"
+        type="text"
+        [(ngModel)]="search"
+        placeholder="Search notes…"
+        (keyup.enter)="onSearch()"
+      />
+      <select class="select" [(ngModel)]="searchType" (change)="onSearch()">
+        <option value="semantic">Semantic</option>
+        <option value="like">Like</option>
+      </select>
+      <button class="btn-secondary" (click)="onSearch()">Search</button>
+    </div>
+
+    <div class="sort-row">
+      <label>Sort by:</label>
+      <select class="select" [(ngModel)]="sortBy" (change)="onSortChange()">
+        <option value="id">ID</option>
+        <option value="content">Content</option>
+        <option value="created_at">Created At</option>
+        <option value="updated_at">Updated At</option>
+      </select>
+      <select class="select" [(ngModel)]="orderBy" (change)="onSortChange()">
+        <option value="desc">Descending</option>
+        <option value="asc">Ascending</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- Create Note -->
+  <section class="create-section">
+    <h2>New Note</h2>
+    <div class="create-form">
+      <textarea
+        class="note-textarea"
+        [(ngModel)]="newNoteContent"
+        placeholder="Write your note here…"
+        rows="3"
+      ></textarea>
+      <div class="error-message" *ngIf="createError">{{ createError }}</div>
+      <button
+        class="btn-primary"
+        (click)="createNote()"
+        [disabled]="createLoading || !newNoteContent.trim()"
+      >
+        {{ createLoading ? 'Saving…' : 'Add Note' }}
+      </button>
+    </div>
+
+    <!-- 409 Conflict: Similar Notes -->
+    <div class="conflict-box" *ngIf="showConflict">
+      <p class="conflict-message">⚠️ {{ conflictMessage }}</p>
+      <p class="conflict-hint">Similar notes found:</p>
+      <ul class="similar-notes-list">
+        <li *ngFor="let note of similarNotes" class="similar-note-item">
+          <span class="note-content">{{ note.content }}</span>
+          <span class="note-score">Score: {{ note.score | number:'1.2-2' }}</span>
+        </li>
+      </ul>
+      <div class="conflict-actions">
+        <button class="btn-primary" (click)="confirmCreate()">Create Anyway</button>
+        <button class="btn-secondary" (click)="cancelConflict()">Cancel</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Notes List -->
+  <section class="notes-list-section">
+    <div class="list-header">
+      <span class="total-count">{{ total }} note{{ total !== 1 ? 's' : '' }}</span>
+    </div>
+
+    <div class="loading-msg" *ngIf="loading">Loading…</div>
+    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
+
+    <div class="notes-list" *ngIf="!loading">
+      <div class="note-card" *ngFor="let note of notes">
+        <div class="note-card-body">
+          <p class="note-text">{{ note.content }}</p>
+          <div class="note-meta">
+            <span class="note-date">{{ note.created_at | date:'medium' }}</span>
+            <span class="note-score-badge" *ngIf="note.score !== undefined">
+              Score: {{ note.score | number:'1.2-2' }}
+            </span>
+          </div>
+        </div>
+        <button class="btn-delete" (click)="deleteNote(note.id)" title="Delete note">✕</button>
+      </div>
+
+      <p class="empty-msg" *ngIf="notes.length === 0 && !loading">No notes found.</p>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="pages > 1">
+      <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
+      <span class="page-info">Page {{ page }} of {{ pages }}</span>
+      <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
+    </div>
+  </section>
+</div>

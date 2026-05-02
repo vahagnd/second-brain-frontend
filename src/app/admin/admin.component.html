@@ -1,0 +1,150 @@
+<div class="admin-page">
+  <!-- Header -->
+  <header class="admin-header">
+    <h1 class="admin-title">Admin Panel</h1>
+    <div class="header-actions">
+      <button class="btn-link" (click)="goToNotes()">← My Notes</button>
+      <button class="btn-logout" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Create User Form -->
+  <section class="create-section">
+    <h2>Create New User</h2>
+    <form class="create-form" (ngSubmit)="createUser()">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cu-username">Username</label>
+          <input
+            id="cu-username"
+            type="text"
+            [(ngModel)]="createUsername"
+            name="createUsername"
+            placeholder="Username"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="cu-password">Password</label>
+          <input
+            id="cu-password"
+            type="password"
+            [(ngModel)]="createPassword"
+            name="createPassword"
+            placeholder="Password"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="cu-role">Role</label>
+          <select id="cu-role" [(ngModel)]="createRole" name="createRole">
+            <option value="user">user</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+        <div class="form-group form-group--action">
+          <label>&nbsp;</label>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="createLoading || !createUsername || !createPassword"
+          >
+            {{ createLoading ? 'Creating…' : 'Create User' }}
+          </button>
+        </div>
+      </div>
+      <div class="error-message" *ngIf="createError">{{ createError }}</div>
+      <div class="success-message" *ngIf="createSuccess">{{ createSuccess }}</div>
+    </form>
+  </section>
+
+  <!-- Inline Edit: Username -->
+  <div class="modal-overlay" *ngIf="editUsername" (click)="cancelEditUsername()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Edit Username</h3>
+      <div class="form-group">
+        <label>New Username</label>
+        <input
+          type="text"
+          [(ngModel)]="editUsername.value"
+          placeholder="New username"
+          (keyup.enter)="saveUsername()"
+          (keyup.escape)="cancelEditUsername()"
+        />
+      </div>
+      <div class="error-message" *ngIf="editUsername.error">{{ editUsername.error }}</div>
+      <div class="modal-actions">
+        <button class="btn-primary" (click)="saveUsername()" [disabled]="editUsername.loading">
+          {{ editUsername.loading ? 'Saving…' : 'Save' }}
+        </button>
+        <button class="btn-secondary" (click)="cancelEditUsername()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Edit: Password -->
+  <div class="modal-overlay" *ngIf="editPassword" (click)="cancelEditPassword()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Change Password</h3>
+      <div class="form-group">
+        <label>New Password</label>
+        <input
+          type="password"
+          [(ngModel)]="editPassword.value"
+          placeholder="New password"
+          (keyup.enter)="savePassword()"
+          (keyup.escape)="cancelEditPassword()"
+        />
+      </div>
+      <div class="error-message" *ngIf="editPassword.error">{{ editPassword.error }}</div>
+      <div class="modal-actions">
+        <button class="btn-primary" (click)="savePassword()" [disabled]="editPassword.loading">
+          {{ editPassword.loading ? 'Saving…' : 'Save' }}
+        </button>
+        <button class="btn-secondary" (click)="cancelEditPassword()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <section class="users-section">
+    <div class="section-header">
+      <h2>Users <span class="count-badge">{{ total }}</span></h2>
+    </div>
+
+    <div class="loading-msg" *ngIf="loading">Loading…</div>
+    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
+
+    <div class="table-wrapper" *ngIf="!loading">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of users">
+            <td class="td-id">{{ user.id }}</td>
+            <td class="td-username">{{ user.username }}</td>
+            <td>
+              <span class="role-badge" [class.role-admin]="user.role === 'admin'">
+                {{ user.role }}
+              </span>
+            </td>
+            <td class="td-actions">
+              <button class="btn-action" (click)="startEditUsername(user)">Edit Username</button>
+              <button class="btn-action" (click)="startEditPassword(user)">Change Password</button>
+              <button class="btn-action btn-action--danger" (click)="deleteUser(user)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="users.length === 0">
+            <td colspan="4" class="empty-cell">No users found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
