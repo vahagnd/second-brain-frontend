@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import {
   ApiService,
   NoteItem,
@@ -14,7 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 @Component({
   selector: 'app-notes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './notes.component.html',
   styleUrls: ['./notes.component.css']
 })
@@ -29,6 +29,7 @@ export class NotesComponent implements OnInit {
   searchType: 'like' | 'semantic' = 'semantic';
   sortBy: 'id' | 'content' | 'created_at' | 'updated_at' = 'id';
   orderBy: 'asc' | 'desc' = 'desc';
+  topK = 5;
 
   newNoteContent = '';
   createError = '';
@@ -69,6 +70,10 @@ export class NotesComponent implements OnInit {
       limit: this.limit
     };
 
+    if (this.searchType === 'semantic') {
+      params.top_k = this.topK;
+    }
+
     if (this.search.trim()) {
       params.search = this.search.trim();
     }
@@ -93,8 +98,7 @@ export class NotesComponent implements OnInit {
   }
 
   onSortChange(): void {
-    this.page = 1;
-    this.loadNotes();
+    // Sort changes are applied on next Search button press — no auto-reload
   }
 
   prevPage(): void {

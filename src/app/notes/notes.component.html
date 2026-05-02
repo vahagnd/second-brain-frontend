@@ -18,24 +18,41 @@
         placeholder="Search notes…"
         (keyup.enter)="onSearch()"
       />
-      <select class="select" [(ngModel)]="searchType" (change)="onSearch()">
+      <select class="select" [(ngModel)]="searchType">
         <option value="semantic">Semantic</option>
         <option value="like">Like</option>
       </select>
+      <input
+        *ngIf="searchType === 'semantic'"
+        class="input-number"
+        type="number"
+        [(ngModel)]="topK"
+        min="1"
+        max="100"
+        title="Top K results"
+        placeholder="Top K"
+      />
       <button class="btn-secondary" (click)="onSearch()">Search</button>
     </div>
 
     <div class="sort-row">
       <label>Sort by:</label>
-      <select class="select" [(ngModel)]="sortBy" (change)="onSortChange()">
+      <select class="select" [(ngModel)]="sortBy">
         <option value="id">ID</option>
         <option value="content">Content</option>
         <option value="created_at">Created At</option>
         <option value="updated_at">Updated At</option>
       </select>
-      <select class="select" [(ngModel)]="orderBy" (change)="onSortChange()">
+      <select class="select" [(ngModel)]="orderBy">
         <option value="desc">Descending</option>
         <option value="asc">Ascending</option>
+      </select>
+      <label class="label-inline">Per page:</label>
+      <select class="select" [(ngModel)]="limit">
+        <option [ngValue]="5">5</option>
+        <option [ngValue]="10">10</option>
+        <option [ngValue]="25">25</option>
+        <option [ngValue]="50">50</option>
       </select>
     </div>
   </section>

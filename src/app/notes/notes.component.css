@@ -90,6 +90,25 @@
   border-color: #4a6cf7;
 }
 
+.input-number {
+  width: 80px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.input-number:focus {
+  border-color: #4a6cf7;
+}
+
+.label-inline {
+  font-size: 0.85rem;
+  color: #555;
+  font-weight: 600;
+}
+
 .select {
   padding: 0.5rem 0.6rem;
   border: 1px solid #ccc;
