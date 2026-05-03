@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { Router } from '@angular/router';
 import {
   ApiService,
   NoteItem,
@@ -10,11 +10,12 @@ import {
 } from '../core/api.service';
 import { TokenService } from '../auth/token.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { NavbarComponent } from '../shared/navbar/navbar.component';
 
 @Component({
   selector: 'app-notes',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, NavbarComponent],
   templateUrl: './notes.component.html',
   styleUrls: ['./notes.component.css']
 })

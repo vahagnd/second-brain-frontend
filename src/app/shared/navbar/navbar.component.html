@@ -1,0 +1,45 @@
+<nav class="navbar">
+  <div class="navbar-left">
+    <!-- Brand + Dropdown trigger -->
+    <div class="brand-dropdown" (click)="toggleDropdown($event)">
+      <span class="brand-name">Second Brain</span>
+      <span class="brand-sep" *ngIf="breadcrumbs.length > 0">›</span>
+      <span class="brand-current" *ngIf="breadcrumbs.length > 0">{{ currentPageLabel }}</span>
+      <span class="chevron" [class.chevron--open]="dropdownOpen">▾</span>
+    </div>
+
+    <!-- Dropdown menu -->
+    <div class="dropdown-menu" *ngIf="dropdownOpen" (click)="$event.stopPropagation()">
+      <button
+        class="dropdown-item"
+        [class.dropdown-item--active]="currentPageLabel === 'Notes'"
+        (click)="navigate('/notes')"
+      >
+        <span>My Notes</span>
+        <span class="dropdown-check" *ngIf="currentPageLabel === 'Notes'">✓</span>
+      </button>
+      <button
+        *ngIf="isAdmin"
+        class="dropdown-item"
+        [class.dropdown-item--active]="currentPageLabel === 'Admin Panel'"
+        (click)="navigate('/admin')"
+      >
+        <span>Admin Panel</span>
+        <span class="dropdown-check" *ngIf="currentPageLabel === 'Admin Panel'">✓</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="navbar-right">
+    <!-- User info -->
+    <div class="user-info" *ngIf="username">
+      <span class="username">{{ username }}</span>
+      <span class="role-badge" *ngIf="role" [class.role-badge--admin]="role === 'admin'">
+        {{ role }}
+      </span>
+    </div>
+
+    <!-- Logout -->
+    <button class="btn-logout" (click)="logout()">Logout</button>
+  </div>
+</nav>

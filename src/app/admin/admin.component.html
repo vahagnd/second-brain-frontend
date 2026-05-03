@@ -1,13 +1,6 @@
-<div class="admin-page">
-  <!-- Header -->
-  <header class="admin-header">
-    <h1 class="admin-title">Admin Panel</h1>
-    <div class="header-actions">
-      <button class="btn-link" (click)="goToNotes()">← My Notes</button>
-      <button class="btn-logout" (click)="logout()">Logout</button>
-    </div>
-  </header>
+<app-navbar [breadcrumbs]="[{ label: 'Admin Panel' }]"></app-navbar>
 
+<div class="admin-page">
   <!-- Create User Form -->
   <section class="create-section">
     <h2>Create New User</h2>

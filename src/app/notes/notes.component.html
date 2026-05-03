@@ -1,13 +1,6 @@
-<div class="notes-page">
-  <!-- Header -->
-  <header class="notes-header">
-    <h1 class="notes-title">My Notes</h1>
-    <div class="header-actions">
-      <a *ngIf="isAdmin" routerLink="/admin" class="btn-link">Admin Panel</a>
-      <button class="btn-logout" (click)="logout()">Logout</button>
-    </div>
-  </header>
+<app-navbar [breadcrumbs]="[{ label: 'Notes' }]"></app-navbar>
 
+<div class="notes-page">
   <!-- Search & Filters -->
   <section class="controls">
     <div class="search-row">
@@ -79,7 +72,7 @@
 
     <!-- 409 Conflict: Similar Notes -->
     <div class="conflict-box" *ngIf="showConflict">
-      <p class="conflict-message">⚠️ {{ conflictMessage }}</p>
+      <p class="conflict-message">{{ conflictMessage }}</p>
       <p class="conflict-hint">Similar notes found:</p>
       <ul class="similar-notes-list">
         <li *ngFor="let note of similarNotes" class="similar-note-item">

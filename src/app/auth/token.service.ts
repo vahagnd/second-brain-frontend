@@ -23,16 +23,27 @@ export class TokenService {
     localStorage.removeItem(this.REFRESH_KEY);
   }
 
-  getRole(): string | null {
+  private decodePayload(): Record<string, unknown> | null {
     const token = this.getAccessToken();
     if (!token) return null;
     try {
       const payload = token.split('.')[1];
-      const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-      return decoded['role'] ?? decoded['sub_role'] ?? null;
+      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
     } catch {
       return null;
     }
+  }
+
+  getRole(): string | null {
+    const decoded = this.decodePayload();
+    if (!decoded) return null;
+    return (decoded['role'] as string) ?? (decoded['sub_role'] as string) ?? null;
+  }
+
+  getUsername(): string | null {
+    const decoded = this.decodePayload();
+    if (!decoded) return null;
+    return (decoded['sub'] as string) ?? (decoded['username'] as string) ?? null;
   }
 
   isAuthenticated(): boolean {
