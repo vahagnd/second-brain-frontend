@@ -27,27 +27,6 @@
       />
       <button class="btn-secondary" (click)="onSearch()">Search</button>
     </div>
-
-    <div class="sort-row">
-      <label>Sort by:</label>
-      <select class="select" [(ngModel)]="sortBy">
-        <option value="id">ID</option>
-        <option value="content">Content</option>
-        <option value="created_at">Created At</option>
-        <option value="updated_at">Updated At</option>
-      </select>
-      <select class="select" [(ngModel)]="orderBy">
-        <option value="desc">Descending</option>
-        <option value="asc">Ascending</option>
-      </select>
-      <label class="label-inline">Per page:</label>
-      <select class="select" [(ngModel)]="limit">
-        <option [ngValue]="5">5</option>
-        <option [ngValue]="10">10</option>
-        <option [ngValue]="25">25</option>
-        <option [ngValue]="50">50</option>
-      </select>
-    </div>
   </section>
 
   <!-- Create Note -->
@@ -87,7 +66,7 @@
     </div>
   </section>
 
-  <!-- Notes List -->
+  <!-- Notes Table -->
   <section class="notes-list-section">
     <div class="list-header">
       <span class="total-count">{{ total }} note{{ total !== 1 ? 's' : '' }}</span>
@@ -96,28 +75,84 @@
     <div class="loading-msg" *ngIf="loading">Loading…</div>
     <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
 
-    <div class="notes-list" *ngIf="!loading">
-      <div class="note-card" *ngFor="let note of notes">
-        <div class="note-card-body">
-          <p class="note-text">{{ note.content }}</p>
-          <div class="note-meta">
-            <span class="note-date">{{ note.created_at | date:'medium' }}</span>
-            <span class="note-score-badge" *ngIf="note.score !== undefined">
-              Score: {{ note.score | number:'1.2-2' }}
-            </span>
-          </div>
-        </div>
-        <button class="btn-delete" (click)="deleteNote(note.id)" title="Delete note">✕</button>
-      </div>
+    <div *ngIf="!loading">
+      <table class="notes-table" *ngIf="notes.length > 0">
+        <thead>
+          <tr>
+            <th class="col-content">
+              <button class="sort-btn" [class.active]="isSortActive('content')" (click)="onColumnSort('content')">
+                Content <span class="sort-icon">{{ getSortIcon('content') }}</span>
+              </button>
+            </th>
+            <th class="col-id">
+              <button class="sort-btn" [class.active]="isSortActive('id')" (click)="onColumnSort('id')">
+                ID <span class="sort-icon">{{ getSortIcon('id') }}</span>
+              </button>
+            </th>
+            <th class="col-date">
+              <button class="sort-btn" [class.active]="isSortActive('created_at')" (click)="onColumnSort('created_at')">
+                Created At <span class="sort-icon">{{ getSortIcon('created_at') }}</span>
+              </button>
+            </th>
+            <th class="col-date">
+              <button class="sort-btn" [class.active]="isSortActive('updated_at')" (click)="onColumnSort('updated_at')">
+                Updated At <span class="sort-icon">{{ getSortIcon('updated_at') }}</span>
+              </button>
+            </th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let note of notes"
+            class="note-row"
+            (click)="openNote(note.id)"
+          >
+            <td class="col-content">
+              <span class="note-content-cell">{{ note.content }}</span>
+              <span class="note-score-badge" *ngIf="note.score !== undefined">
+                {{ note.score | number:'1.2-2' }}
+              </span>
+            </td>
+            <td class="col-id">{{ note.id }}</td>
+            <td class="col-date">{{ note.created_at | date:'medium' }}</td>
+            <td class="col-date">{{ note.updated_at | date:'medium' }}</td>
+            <td class="col-actions">
+              <button class="btn-delete" (click)="deleteNote($event, note.id)" title="Delete note">✕</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <p class="empty-msg" *ngIf="notes.length === 0 && !loading">No notes found.</p>
     </div>
 
     <!-- Pagination -->
-    <div class="pagination" *ngIf="pages > 1">
-      <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
-      <span class="page-info">Page {{ page }} of {{ pages }}</span>
-      <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
+    <div class="pagination" *ngIf="pages >= 1 && !loading">
+      <div class="pagination-nav">
+        <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
+        <span class="page-info">Page {{ page }} of {{ pages }}</span>
+        <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
+      </div>
+      <div class="pagination-controls">
+        <label class="label-inline">Go to:</label>
+        <input
+          class="input-page"
+          type="number"
+          [(ngModel)]="goToPageValue"
+          [min]="1"
+          [max]="pages"
+          (keyup.enter)="goToPage()"
+          (blur)="goToPage()"
+        />
+        <label class="label-inline">Per page:</label>
+        <select class="select" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
     </div>
   </section>
 </div>

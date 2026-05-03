@@ -12,6 +12,9 @@ import { TokenService } from '../auth/token.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
 
+type SortColumn = 'id' | 'content' | 'created_at' | 'updated_at';
+type SortOrder = 'asc' | 'desc' | 'none';
+
 @Component({
   selector: 'app-notes',
   standalone: true,
@@ -25,11 +28,12 @@ export class NotesComponent implements OnInit {
   page = 1;
   pages = 1;
   limit = 10;
+  goToPageValue = 1;
 
   search = '';
   searchType: 'like' | 'semantic' = 'semantic';
-  sortBy: 'id' | 'content' | 'created_at' | 'updated_at' = 'id';
-  orderBy: 'asc' | 'desc' = 'desc';
+  sortBy: SortColumn = 'id';
+  orderBy: SortOrder = 'desc';
   topK = 5;
 
   newNoteContent = '';
@@ -44,6 +48,8 @@ export class NotesComponent implements OnInit {
 
   loadError = '';
   loading = false;
+
+  readonly columns: SortColumn[] = ['content', 'id', 'created_at', 'updated_at'];
 
   constructor(
     private api: ApiService,
@@ -65,11 +71,14 @@ export class NotesComponent implements OnInit {
 
     const params: NotesQueryParams = {
       search_type: this.searchType,
-      sort_by: this.sortBy,
-      order_by: this.orderBy,
       page: this.page,
       limit: this.limit
     };
+
+    if (this.orderBy !== 'none') {
+      params.sort_by = this.sortBy;
+      params.order_by = this.orderBy;
+    }
 
     if (this.searchType === 'semantic') {
       params.top_k = this.topK;
@@ -84,6 +93,7 @@ export class NotesComponent implements OnInit {
         this.notes = res.items;
         this.total = res.total;
         this.pages = res.pages;
+        this.goToPageValue = this.page;
         this.loading = false;
       },
       error: () => {
@@ -98,8 +108,30 @@ export class NotesComponent implements OnInit {
     this.loadNotes();
   }
 
-  onSortChange(): void {
-    // Sort changes are applied on next Search button press — no auto-reload
+  onColumnSort(col: SortColumn): void {
+    if (this.sortBy === col) {
+      if (this.orderBy === 'asc') {
+        this.orderBy = 'desc';
+      } else if (this.orderBy === 'desc') {
+        this.orderBy = 'none';
+      } else {
+        this.orderBy = 'asc';
+      }
+    } else {
+      this.sortBy = col;
+      this.orderBy = 'asc';
+    }
+    this.page = 1;
+    this.loadNotes();
+  }
+
+  getSortIcon(col: SortColumn): string {
+    if (this.sortBy !== col || this.orderBy === 'none') return '⇅';
+    return this.orderBy === 'asc' ? '↑' : '↓';
+  }
+
+  isSortActive(col: SortColumn): boolean {
+    return this.sortBy === col && this.orderBy !== 'none';
   }
 
   prevPage(): void {
@@ -114,6 +146,25 @@ export class NotesComponent implements OnInit {
       this.page++;
       this.loadNotes();
     }
+  }
+
+  goToPage(): void {
+    const n = Math.max(1, Math.min(this.pages, this.goToPageValue));
+    if (n !== this.page) {
+      this.page = n;
+      this.loadNotes();
+    } else {
+      this.goToPageValue = this.page;
+    }
+  }
+
+  onLimitChange(): void {
+    this.page = 1;
+    this.loadNotes();
+  }
+
+  openNote(id: number): void {
+    this.router.navigate(['/notes', id]);
   }
 
   createNote(forceCreate = false): void {
@@ -161,24 +212,12 @@ export class NotesComponent implements OnInit {
     this.createNote(true);
   }
 
-  deleteNote(id: number): void {
+  deleteNote(event: MouseEvent, id: number): void {
+    event.stopPropagation();
     if (!confirm('Delete this note?')) return;
     this.api.deleteNote(id).subscribe({
       next: () => this.loadNotes(),
       error: () => alert('Failed to delete note.')
-    });
-  }
-
-  logout(): void {
-    this.api.logout().subscribe({
-      complete: () => {
-        this.tokenService.clearTokens();
-        this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.tokenService.clearTokens();
-        this.router.navigate(['/login']);
-      }
     });
   }
 

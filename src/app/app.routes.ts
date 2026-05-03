@@ -15,6 +15,12 @@ export const routes: Routes = [
     canActivate: [authGuard]
   },
   {
+    path: 'notes/:id',
+    loadComponent: () =>
+      import('./notes/note-detail/note-detail.component').then(m => m.NoteDetailComponent),
+    canActivate: [authGuard]
+  },
+  {
     path: 'admin',
     loadComponent: () =>
       import('./admin/admin.component').then(m => m.AdminComponent),
