@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TokenService } from '../../auth/token.service';
 import { ApiService } from '../../core/api.service';
+import { environment } from '../../../environments/environment';
 
 export interface BreadcrumbItem {
   label: string;
@@ -21,6 +22,7 @@ export class NavbarComponent implements OnInit {
 
   dropdownOpen = false;
   infoOpen = false;
+  frontendVersion: string = environment.appVersion;
   backendVersion: string | null = null;
   versionError = false;
   private versionFetched = false;

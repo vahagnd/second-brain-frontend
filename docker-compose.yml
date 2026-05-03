@@ -3,7 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: second-brain-frontend:${VERSION_TAG:-v0.0.0}
+      args:
+        GIT_VERSION: ${GIT_VERSION:-v0.0.0}
+    image: second-brain-frontend:${GIT_VERSION:-v0.0.0}
+    environment:
+      GIT_VERSION: ${GIT_VERSION:-v0.0.0}
     ports:
       - "4200:80"
     restart: unless-stopped

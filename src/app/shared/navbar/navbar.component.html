@@ -49,9 +49,13 @@
         </svg>
       </button>
       <div class="info-popover" *ngIf="infoOpen">
-        <div class="info-popover-title">Backend Info</div>
+        <div class="info-popover-title">About</div>
+        <div class="info-popover-row">
+          <span class="info-label">Frontend</span>
+          <span class="info-value">{{ frontendVersion }}</span>
+        </div>
         <div class="info-popover-row" *ngIf="backendVersion !== null">
-          <span class="info-label">Version</span>
+          <span class="info-label">Backend</span>
           <span class="info-value">{{ backendVersion }}</span>
         </div>
         <div class="info-popover-loading" *ngIf="backendVersion === null && !versionError">
