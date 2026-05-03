@@ -1,4 +1,4 @@
-import { Component, Input, HostListener } from '@angular/core';
+import { Component, Input, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TokenService } from '../../auth/token.service';
@@ -16,10 +16,17 @@ export interface BreadcrumbItem {
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnInit {
   @Input() breadcrumbs: BreadcrumbItem[] = [];
 
   dropdownOpen = false;
+  infoOpen = false;
+  backendVersion: string | null = null;
+  versionError = false;
+  private versionFetched = false;
+
+  username: string | null = null;
+  role: string | null = null;
 
   constructor(
     private tokenService: TokenService,
@@ -27,12 +34,13 @@ export class NavbarComponent {
     private router: Router
   ) {}
 
-  get username(): string | null {
-    return this.tokenService.getUsername();
-  }
-
-  get role(): string | null {
-    return this.tokenService.getRole();
+  ngOnInit(): void {
+    this.apiService.getMe().subscribe({
+      next: (user) => {
+        this.username = user.username;
+        this.role = user.role;
+      }
+    });
   }
 
   get isAdmin(): boolean {
@@ -53,9 +61,21 @@ export class NavbarComponent {
     this.dropdownOpen = false;
   }
 
+  toggleInfo(): void {
+    this.infoOpen = !this.infoOpen;
+    if (this.infoOpen && !this.versionFetched) {
+      this.versionFetched = true;
+      this.apiService.getVersion().subscribe({
+        next: (res) => { this.backendVersion = res.version; },
+        error: () => { this.versionError = true; }
+      });
+    }
+  }
+
   @HostListener('document:click')
   onDocumentClick(): void {
     this.dropdownOpen = false;
+    this.infoOpen = false;
   }
 
   navigate(path: string): void {

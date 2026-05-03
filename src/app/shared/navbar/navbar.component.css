@@ -189,20 +189,87 @@
   border-color: rgba(74, 108, 247, 0.4);
 }
 
-.btn-logout {
-  padding: 0.3rem 0.75rem;
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 5px;
+  border-radius: 6px;
   color: #a0aec0;
-  font-size: 0.875rem;
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
-  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.btn-logout:hover {
+.btn-icon:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
   border-color: rgba(255, 255, 255, 0.35);
+}
+
+.btn-logout:hover {
+  color: #fc8181;
+  border-color: rgba(252, 129, 129, 0.4);
+}
+
+/* ── Info popover ─────────────────────────────────────────────────────────── */
+
+.info-wrapper {
+  position: relative;
+}
+
+.info-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  background: #16213e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  padding: 0.75rem 1rem;
+  z-index: 100;
+  animation: dropdown-in 0.12s ease;
+}
+
+.info-popover-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #718096;
+  margin-bottom: 0.5rem;
+}
+
+.info-popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.info-label {
+  font-size: 0.8rem;
+  color: #a0aec0;
+}
+
+.info-value {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #93b4ff;
+  font-family: monospace;
+}
+
+.info-popover-loading,
+.info-popover-error {
+  font-size: 0.8rem;
+  color: #718096;
+}
+
+.info-popover-error {
+  color: #fc8181;
 }
