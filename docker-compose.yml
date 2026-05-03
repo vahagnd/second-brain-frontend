@@ -1,0 +1,15 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: second-brain-frontend:${VERSION_TAG:-v0.0.0}
+    ports:
+      - "4200:80"
+    restart: unless-stopped
+    networks:
+      - second_brain_network
+
+networks:
+  second_brain_network:
+    external: true
