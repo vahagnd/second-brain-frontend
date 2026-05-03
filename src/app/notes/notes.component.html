@@ -16,10 +16,17 @@
         placeholder="Search notes…"
         (keyup.enter)="onSearch()"
       />
-      <select class="select" [(ngModel)]="searchType">
-        <option value="semantic">Semantic</option>
-        <option value="like">Like</option>
-      </select>
+      <label class="toggle-label">
+        <input
+          type="checkbox"
+          class="toggle-input"
+          [(ngModel)]="semanticToggle"
+        />
+        <span class="toggle-track">
+          <span class="toggle-thumb"></span>
+        </span>
+        <span class="toggle-text">Semantic</span>
+      </label>
       <input
         *ngIf="searchType === 'semantic'"
         class="input-number"

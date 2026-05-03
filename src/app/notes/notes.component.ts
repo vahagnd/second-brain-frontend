@@ -30,7 +30,7 @@ export class NotesComponent implements OnInit {
   limit = 10;
 
   search = '';
-  searchType: 'like' | 'semantic' = 'semantic';
+  searchType: 'like' | 'semantic' = 'like';
   sortBy: SortColumn = 'id';
   orderBy: SortOrder = 'desc';
   topK = 5;
@@ -85,6 +85,14 @@ export class NotesComponent implements OnInit {
 
   get isSemanticSearch(): boolean {
     return this.searchType === 'semantic';
+  }
+
+  get semanticToggle(): boolean {
+    return this.searchType === 'semantic';
+  }
+
+  set semanticToggle(val: boolean) {
+    this.searchType = val ? 'semantic' : 'like';
   }
 
   loadNotes(): void {
