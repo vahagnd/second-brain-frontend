@@ -3,10 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    environment:
-      VITE_API_URL: ${VITE_API_URL}
+    image: second-brain-frontend:${VERSION_TAG:-v0.0.0}
     ports:
-      - "5173:5173"
+      - "4200:80"
+    restart: unless-stopped
     networks:
       - second_brain_network
 

@@ -1,0 +1,46 @@
+<app-navbar [breadcrumbs]="breadcrumbs"></app-navbar>
+
+<div class="detail-page">
+  <div class="loading-msg" *ngIf="loading">Loading…</div>
+
+  <div class="error-box" *ngIf="loadError">
+    <p>{{ loadError }}</p>
+    <button class="btn-secondary" (click)="goBack()">← Back to Notes</button>
+  </div>
+
+  <div class="detail-card" *ngIf="note && !loading">
+    <div class="detail-actions-top">
+      <button class="btn-secondary" (click)="goBack()">← Back to Notes</button>
+      <button class="btn-danger" (click)="deleteNote()" [disabled]="deleting">
+        {{ deleting ? 'Deleting…' : 'Delete Note' }}
+      </button>
+    </div>
+
+    <div class="error-message" *ngIf="deleteError">{{ deleteError }}</div>
+
+    <div class="note-content-block">
+      <h2 class="section-label">Content</h2>
+      <p class="note-full-content">{{ note.content }}</p>
+    </div>
+
+    <div class="note-meta-block">
+      <h2 class="section-label">Details</h2>
+      <table class="meta-table">
+        <tbody>
+          <tr>
+            <th>ID</th>
+            <td>{{ note.id }}</td>
+          </tr>
+          <tr>
+            <th>Created At</th>
+            <td>{{ note.created_at | date:'medium' }}</td>
+          </tr>
+          <tr>
+            <th>Updated At</th>
+            <td>{{ note.updated_at | date:'medium' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,181 @@
+<app-navbar [breadcrumbs]="[{ label: 'Notes' }]"></app-navbar>
+
+<div class="notes-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <button class="btn-primary btn-add-note" (click)="openModal()">+ Add Note</button>
+  </div>
+
+  <!-- Search & Filters -->
+  <section class="controls">
+    <div class="search-row">
+      <input
+        class="search-input"
+        type="text"
+        [(ngModel)]="search"
+        placeholder="Search notes…"
+        (keyup.enter)="onSearch()"
+      />
+      <label class="toggle-label">
+        <input
+          type="checkbox"
+          class="toggle-input"
+          [(ngModel)]="semanticToggle"
+        />
+        <span class="toggle-track">
+          <span class="toggle-thumb"></span>
+        </span>
+        <span class="toggle-text">Semantic</span>
+      </label>
+      <input
+        *ngIf="searchType === 'semantic'"
+        class="input-number"
+        type="number"
+        [(ngModel)]="topK"
+        min="1"
+        max="100"
+        title="Top K results"
+        placeholder="Top K"
+      />
+      <button class="btn-secondary" (click)="onSearch()">Search</button>
+    </div>
+  </section>
+
+  <!-- Notes Table -->
+  <section class="notes-list-section">
+    <div class="list-header">
+      <span class="total-count">{{ total }} note{{ total !== 1 ? 's' : '' }}</span>
+    </div>
+
+    <div class="loading-msg" *ngIf="loading">Loading…</div>
+    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
+
+    <div *ngIf="!loading">
+      <table class="notes-table" *ngIf="notes.length > 0">
+        <thead>
+          <tr>
+            <th class="col-id">
+              <button class="sort-btn" [class.active]="isSortActive('id')" (click)="onColumnSort('id')">
+                ID <span class="sort-icon">{{ getSortIcon('id') }}</span>
+              </button>
+            </th>
+            <th class="col-user-id" *ngIf="isAdmin">
+              User ID
+            </th>
+            <th class="col-content">
+              <button class="sort-btn" [class.active]="isSortActive('content')" (click)="onColumnSort('content')">
+                Content <span class="sort-icon">{{ getSortIcon('content') }}</span>
+              </button>
+            </th>
+            <th class="col-date">
+              <button class="sort-btn" [class.active]="isSortActive('created_at')" (click)="onColumnSort('created_at')">
+                Created At <span class="sort-icon">{{ getSortIcon('created_at') }}</span>
+              </button>
+            </th>
+            <th class="col-date">
+              <button class="sort-btn" [class.active]="isSortActive('updated_at')" (click)="onColumnSort('updated_at')">
+                Updated At <span class="sort-icon">{{ getSortIcon('updated_at') }}</span>
+              </button>
+            </th>
+            <th class="col-actions" *ngIf="isAdmin"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let note of notes"
+            class="note-row"
+            (click)="openNote(note.id)"
+          >
+            <td class="col-id">{{ note.id }}</td>
+            <td class="col-user-id" *ngIf="isAdmin">{{ note.user_id }}</td>
+            <td class="col-content">
+              <span class="note-content-cell">{{ note.content }}</span>
+              <span class="note-score-badge" *ngIf="note.score !== undefined">
+                {{ note.score | number:'1.2-2' }}
+              </span>
+            </td>
+            <td class="col-date">{{ note.created_at | date:'medium' }}</td>
+            <td class="col-date">{{ note.updated_at | date:'medium' }}</td>
+            <td class="col-actions" *ngIf="isAdmin">
+              <button class="btn-delete" (click)="deleteNote($event, note.id)" title="Delete note">✕</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="empty-msg" *ngIf="notes.length === 0 && !loading">No notes found.</p>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="pages >= 1 && !loading">
+      <div class="pagination-controls">
+        <label class="label-inline">Per page:</label>
+        <select class="select" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
+      <div class="pagination-nav">
+        <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
+        <ng-container *ngFor="let p of pageNumbers">
+          <button
+            *ngIf="p !== '...'"
+            class="btn-page"
+            [class.active]="p === page"
+            (click)="goToPageNum(+p)"
+          >{{ p }}</button>
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+        </ng-container>
+        <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Add Note Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">New Note</h2>
+      <button class="modal-close" (click)="closeModal()" title="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea
+        class="note-textarea"
+        [(ngModel)]="newNoteContent"
+        placeholder="Write your note here…"
+        rows="5"
+        [disabled]="showConflict"
+      ></textarea>
+      <div class="error-message" *ngIf="createError">{{ createError }}</div>
+
+      <!-- 409 Conflict: Similar Notes -->
+      <div class="conflict-box" *ngIf="showConflict">
+        <p class="conflict-message">{{ conflictMessage }}</p>
+        <p class="conflict-hint">Similar notes found:</p>
+        <ul class="similar-notes-list">
+          <li *ngFor="let note of similarNotes" class="similar-note-item">
+            <span class="note-content">{{ note.content }}</span>
+            <span class="note-score">Score: {{ note.score | number:'1.2-2' }}</span>
+          </li>
+        </ul>
+        <div class="conflict-actions">
+          <button class="btn-primary" (click)="confirmCreate()">Create Anyway</button>
+          <button class="btn-secondary" (click)="cancelConflict()">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions" *ngIf="!showConflict">
+      <button
+        class="btn-primary"
+        (click)="createNote()"
+        [disabled]="createLoading || !newNoteContent.trim()"
+      >
+        {{ createLoading ? 'Saving…' : 'Add' }}
+      </button>
+      <button class="btn-secondary" (click)="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
