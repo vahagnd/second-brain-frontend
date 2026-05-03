@@ -1,6 +1,11 @@
 <app-navbar [breadcrumbs]="[{ label: 'Notes' }]"></app-navbar>
 
 <div class="notes-page">
+  <!-- Page Header -->
+  <div class="page-header">
+    <button class="btn-primary btn-add-note" (click)="openModal()">+ Add Note</button>
+  </div>
+
   <!-- Search & Filters -->
   <section class="controls">
     <div class="search-row">
@@ -26,43 +31,6 @@
         placeholder="Top K"
       />
       <button class="btn-secondary" (click)="onSearch()">Search</button>
-    </div>
-  </section>
-
-  <!-- Create Note -->
-  <section class="create-section">
-    <h2>New Note</h2>
-    <div class="create-form">
-      <textarea
-        class="note-textarea"
-        [(ngModel)]="newNoteContent"
-        placeholder="Write your note here…"
-        rows="3"
-      ></textarea>
-      <div class="error-message" *ngIf="createError">{{ createError }}</div>
-      <button
-        class="btn-primary"
-        (click)="createNote()"
-        [disabled]="createLoading || !newNoteContent.trim()"
-      >
-        {{ createLoading ? 'Saving…' : 'Add Note' }}
-      </button>
-    </div>
-
-    <!-- 409 Conflict: Similar Notes -->
-    <div class="conflict-box" *ngIf="showConflict">
-      <p class="conflict-message">{{ conflictMessage }}</p>
-      <p class="conflict-hint">Similar notes found:</p>
-      <ul class="similar-notes-list">
-        <li *ngFor="let note of similarNotes" class="similar-note-item">
-          <span class="note-content">{{ note.content }}</span>
-          <span class="note-score">Score: {{ note.score | number:'1.2-2' }}</span>
-        </li>
-      </ul>
-      <div class="conflict-actions">
-        <button class="btn-primary" (click)="confirmCreate()">Create Anyway</button>
-        <button class="btn-secondary" (click)="cancelConflict()">Cancel</button>
-      </div>
     </div>
   </section>
 
@@ -155,4 +123,50 @@
       </div>
     </div>
   </section>
+</div>
+
+<!-- Add Note Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">New Note</h2>
+      <button class="modal-close" (click)="closeModal()" title="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <textarea
+        class="note-textarea"
+        [(ngModel)]="newNoteContent"
+        placeholder="Write your note here…"
+        rows="5"
+        [disabled]="showConflict"
+      ></textarea>
+      <div class="error-message" *ngIf="createError">{{ createError }}</div>
+
+      <!-- 409 Conflict: Similar Notes -->
+      <div class="conflict-box" *ngIf="showConflict">
+        <p class="conflict-message">{{ conflictMessage }}</p>
+        <p class="conflict-hint">Similar notes found:</p>
+        <ul class="similar-notes-list">
+          <li *ngFor="let note of similarNotes" class="similar-note-item">
+            <span class="note-content">{{ note.content }}</span>
+            <span class="note-score">Score: {{ note.score | number:'1.2-2' }}</span>
+          </li>
+        </ul>
+        <div class="conflict-actions">
+          <button class="btn-primary" (click)="confirmCreate()">Create Anyway</button>
+          <button class="btn-secondary" (click)="cancelConflict()">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions" *ngIf="!showConflict">
+      <button
+        class="btn-primary"
+        (click)="createNote()"
+        [disabled]="createLoading || !newNoteContent.trim()"
+      >
+        {{ createLoading ? 'Saving…' : 'Add' }}
+      </button>
+      <button class="btn-secondary" (click)="closeModal()">Cancel</button>
+    </div>
+  </div>
 </div>

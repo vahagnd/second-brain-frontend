@@ -40,6 +40,8 @@ export class NotesComponent implements OnInit {
   createError = '';
   createLoading = false;
 
+  showModal = false;
+
   // 409 duplicate handling
   similarNotes: NoteItem[] = [];
   conflictMessage = '';
@@ -167,6 +169,26 @@ export class NotesComponent implements OnInit {
     this.router.navigate(['/notes', id]);
   }
 
+  openModal(): void {
+    this.showModal = true;
+    this.newNoteContent = '';
+    this.createError = '';
+    this.showConflict = false;
+    this.similarNotes = [];
+    this.conflictMessage = '';
+    this.pendingContent = '';
+  }
+
+  closeModal(): void {
+    this.showModal = false;
+    this.newNoteContent = '';
+    this.createError = '';
+    this.showConflict = false;
+    this.similarNotes = [];
+    this.conflictMessage = '';
+    this.pendingContent = '';
+  }
+
   createNote(forceCreate = false): void {
     const content = forceCreate ? this.pendingContent : this.newNoteContent.trim();
     if (!content) return;
@@ -176,11 +198,7 @@ export class NotesComponent implements OnInit {
 
     this.api.createNote({ content }).subscribe({
       next: () => {
-        this.newNoteContent = '';
-        this.pendingContent = '';
-        this.showConflict = false;
-        this.similarNotes = [];
-        this.conflictMessage = '';
+        this.closeModal();
         this.createLoading = false;
         this.page = 1;
         this.loadNotes();
@@ -205,6 +223,7 @@ export class NotesComponent implements OnInit {
     this.similarNotes = [];
     this.conflictMessage = '';
     this.pendingContent = '';
+    this.newNoteContent = '';
   }
 
   confirmCreate(): void {
