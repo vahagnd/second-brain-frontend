@@ -28,7 +28,6 @@ export class NotesComponent implements OnInit {
   page = 1;
   pages = 1;
   limit = 10;
-  goToPageValue = 1;
 
   search = '';
   searchType: 'like' | 'semantic' = 'semantic';
@@ -52,6 +51,27 @@ export class NotesComponent implements OnInit {
   loading = false;
 
   readonly columns: SortColumn[] = ['content', 'id', 'created_at', 'updated_at'];
+
+  get pageNumbers(): (number | '...')[] {
+    const total = this.pages;
+    const current = this.page;
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    const pages: (number | '...')[] = [];
+    const delta = 2;
+    const left = current - delta;
+    const right = current + delta;
+
+    pages.push(1);
+    if (left > 2) pages.push('...');
+    for (let i = Math.max(2, left); i <= Math.min(total - 1, right); i++) {
+      pages.push(i);
+    }
+    if (right < total - 1) pages.push('...');
+    pages.push(total);
+    return pages;
+  }
 
   constructor(
     private api: ApiService,
@@ -95,7 +115,6 @@ export class NotesComponent implements OnInit {
         this.notes = res.items;
         this.total = res.total;
         this.pages = res.pages;
-        this.goToPageValue = this.page;
         this.loading = false;
       },
       error: () => {
@@ -150,13 +169,10 @@ export class NotesComponent implements OnInit {
     }
   }
 
-  goToPage(): void {
-    const n = Math.max(1, Math.min(this.pages, this.goToPageValue));
-    if (n !== this.page) {
-      this.page = n;
+  goToPageNum(p: number): void {
+    if (p !== this.page) {
+      this.page = p;
       this.loadNotes();
-    } else {
-      this.goToPageValue = this.page;
     }
   }
 

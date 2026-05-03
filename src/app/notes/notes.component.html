@@ -47,14 +47,17 @@
       <table class="notes-table" *ngIf="notes.length > 0">
         <thead>
           <tr>
-            <th class="col-content">
-              <button class="sort-btn" [class.active]="isSortActive('content')" (click)="onColumnSort('content')">
-                Content <span class="sort-icon">{{ getSortIcon('content') }}</span>
-              </button>
-            </th>
             <th class="col-id">
               <button class="sort-btn" [class.active]="isSortActive('id')" (click)="onColumnSort('id')">
                 ID <span class="sort-icon">{{ getSortIcon('id') }}</span>
+              </button>
+            </th>
+            <th class="col-user-id" *ngIf="isAdmin">
+              User ID
+            </th>
+            <th class="col-content">
+              <button class="sort-btn" [class.active]="isSortActive('content')" (click)="onColumnSort('content')">
+                Content <span class="sort-icon">{{ getSortIcon('content') }}</span>
               </button>
             </th>
             <th class="col-date">
@@ -67,7 +70,7 @@
                 Updated At <span class="sort-icon">{{ getSortIcon('updated_at') }}</span>
               </button>
             </th>
-            <th class="col-actions"></th>
+            <th class="col-actions" *ngIf="isAdmin"></th>
           </tr>
         </thead>
         <tbody>
@@ -76,16 +79,17 @@
             class="note-row"
             (click)="openNote(note.id)"
           >
+            <td class="col-id">{{ note.id }}</td>
+            <td class="col-user-id" *ngIf="isAdmin">{{ note.user_id }}</td>
             <td class="col-content">
               <span class="note-content-cell">{{ note.content }}</span>
               <span class="note-score-badge" *ngIf="note.score !== undefined">
                 {{ note.score | number:'1.2-2' }}
               </span>
             </td>
-            <td class="col-id">{{ note.id }}</td>
             <td class="col-date">{{ note.created_at | date:'medium' }}</td>
             <td class="col-date">{{ note.updated_at | date:'medium' }}</td>
-            <td class="col-actions">
+            <td class="col-actions" *ngIf="isAdmin">
               <button class="btn-delete" (click)="deleteNote($event, note.id)" title="Delete note">✕</button>
             </td>
           </tr>
@@ -97,22 +101,7 @@
 
     <!-- Pagination -->
     <div class="pagination" *ngIf="pages >= 1 && !loading">
-      <div class="pagination-nav">
-        <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
-        <span class="page-info">Page {{ page }} of {{ pages }}</span>
-        <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
-      </div>
       <div class="pagination-controls">
-        <label class="label-inline">Go to:</label>
-        <input
-          class="input-page"
-          type="number"
-          [(ngModel)]="goToPageValue"
-          [min]="1"
-          [max]="pages"
-          (keyup.enter)="goToPage()"
-          (blur)="goToPage()"
-        />
         <label class="label-inline">Per page:</label>
         <select class="select" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
           <option [ngValue]="5">5</option>
@@ -120,6 +109,19 @@
           <option [ngValue]="25">25</option>
           <option [ngValue]="50">50</option>
         </select>
+      </div>
+      <div class="pagination-nav">
+        <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
+        <ng-container *ngFor="let p of pageNumbers">
+          <button
+            *ngIf="p !== '...'"
+            class="btn-page"
+            [class.active]="p === page"
+            (click)="goToPageNum(+p)"
+          >{{ p }}</button>
+          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
+        </ng-container>
+        <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
       </div>
     </div>
   </section>

@@ -320,6 +320,13 @@
   text-align: center;
 }
 
+.col-user-id {
+  width: 80px;
+  text-align: center;
+  color: #777;
+  font-size: 0.85rem;
+}
+
 .col-date {
   width: 160px;
   white-space: nowrap;
@@ -384,7 +391,7 @@
 .pagination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   margin-top: 1.25rem;
   padding-top: 1rem;
@@ -395,7 +402,7 @@
 .pagination-nav {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.4rem;
 }
 
 .pagination-controls {
@@ -405,14 +412,16 @@
 }
 
 .btn-page {
-  padding: 0.4rem 0.9rem;
+  padding: 0.2rem 0.45rem;
   border: 1px solid #ccc;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #fff;
-  font-size: 0.9rem;
+  font-size: 0.78rem;
   color: #444;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
   cursor: pointer;
+  min-width: 26px;
+  text-align: center;
 }
 
 .btn-page:hover:not(:disabled) {
@@ -424,24 +433,18 @@
   cursor: not-allowed;
 }
 
-.page-info {
-  font-size: 0.9rem;
-  color: #555;
-  white-space: nowrap;
-}
-
-.input-page {
-  width: 60px;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  font-size: 0.9rem;
-  outline: none;
-  text-align: center;
-}
-
-.input-page:focus {
+.btn-page.active {
+  background: #4a6cf7;
+  color: #fff;
   border-color: #4a6cf7;
+  font-weight: 700;
+}
+
+.page-ellipsis {
+  font-size: 0.9rem;
+  color: #aaa;
+  padding: 0 0.2rem;
+  user-select: none;
 }
 
 /* Modal */
