@@ -1,1 +1,31 @@
-{"name":"second-brain-frontend","version":"0.0.0","scripts":{"ng":"ng","start":"ng serve","build":"ng build","watch":"ng build --watch --configuration development"},"private":true,"dependencies":{"@angular/animations":"^17.3.0","@angular/common":"^17.3.0","@angular/compiler":"^17.3.0","@angular/core":"^17.3.0","@angular/forms":"^17.3.0","@angular/platform-browser":"^17.3.0","@angular/platform-browser-dynamic":"^17.3.0","@angular/router":"^17.3.0","rxjs":"~7.8.0","tslib":"^2.3.0","zone.js":"~0.14.3"},"devDependencies":{"@angular-devkit/build-angular":"^17.3.0","@angular/cli":"^17.3.0","@angular/compiler-cli":"^17.3.0","typescript":"~5.4.2"}}
+{
+    "name": "second-brain-frontend",
+    "version": "0.0.0",
+    "scripts": {
+        "ng": "ng",
+        "start": "ng serve",
+        "build": "ng build",
+        "prebuild": "node -e \"const fs=require('fs');const v=process.env.GIT_VERSION||'dev';['src/environments/environment.ts','src/environments/environment.prod.ts'].forEach(f=>{let c=fs.readFileSync(f,'utf8');c=c.replace(/appVersion:\\s*'[^']*'/,\\\"appVersion: '\\\"+v+\\\"'\\\");fs.writeFileSync(f,c);});\"",
+        "watch": "ng build --watch --configuration development"
+    },
+    "private": true,
+    "dependencies": {
+        "@angular/animations": "^17.3.0",
+        "@angular/common": "^17.3.0",
+        "@angular/compiler": "^17.3.0",
+        "@angular/core": "^17.3.0",
+        "@angular/forms": "^17.3.0",
+        "@angular/platform-browser": "^17.3.0",
+        "@angular/platform-browser-dynamic": "^17.3.0",
+        "@angular/router": "^17.3.0",
+        "rxjs": "~7.8.0",
+        "tslib": "^2.3.0",
+        "zone.js": "~0.14.3"
+    },
+    "devDependencies": {
+        "@angular-devkit/build-angular": "^17.3.0",
+        "@angular/cli": "^17.3.0",
+        "@angular/compiler-cli": "^17.3.0",
+        "typescript": "~5.4.2"
+    }
+}

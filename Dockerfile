@@ -9,6 +9,10 @@ RUN npm ci
 COPY . .
 RUN npm run build -- --configuration production
 
+ARG GIT_VERSION=dev
+ENV GIT_VERSION=$GIT_VERSION
+RUN npm run build -- --configuration production
+
 # Stage 2: Serve
 FROM nginx:alpine
 

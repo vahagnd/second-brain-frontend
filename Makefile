@@ -1,4 +1,5 @@
 start:
+	GIT_VERSION=$(shell git describe --tags --always) \
 	docker compose up --build
 
 stop:
@@ -7,4 +8,5 @@ stop:
 restart: stop start
 
 start-daemon:
+	GIT_VERSION=$(shell git describe --tags --always) \
 	docker compose up -d --build
