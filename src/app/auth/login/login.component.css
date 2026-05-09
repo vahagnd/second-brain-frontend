@@ -26,8 +26,35 @@
 .login-subtitle {
   text-align: center;
   color: #666;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1rem;
   font-size: 0.9rem;
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1.25rem;
+  background: #f0f2f5;
+  border-radius: 6px;
+}
+
+.mode-button {
+  padding: 0.45rem 0.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: #555;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mode-button--active {
+  background: #fff;
+  color: #1a1a2e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .login-form {
@@ -65,6 +92,14 @@
   color: #d32f2f;
   font-size: 0.85rem;
   background: #fdecea;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+}
+
+.success-message {
+  color: #2e7d32;
+  font-size: 0.85rem;
+  background: #e8f5e9;
   border-radius: 4px;
   padding: 0.5rem 0.75rem;
 }

@@ -5,7 +5,8 @@ import { Router } from '@angular/router';
 import {
   ApiService,
   UserResponse,
-  AdminCreateUserRequest
+  AdminCreateUserRequest,
+  FeedbackItem
 } from '../core/api.service';
 import { TokenService } from '../auth/token.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -33,10 +34,18 @@ interface EditPasswordState {
   styleUrls: ['./admin.component.css']
 })
 export class AdminComponent implements OnInit {
+  activeView: 'users' | 'feedback' = 'users';
+
   users: UserResponse[] = [];
   total = 0;
   loadError = '';
   loading = false;
+
+  feedbackItems: FeedbackItem[] = [];
+  feedbackTotal = 0;
+  feedbackLoading = false;
+  feedbackError = '';
+  deletingFeedbackId: number | null = null;
 
   // Create user form
   createUsername = '';
@@ -60,6 +69,13 @@ export class AdminComponent implements OnInit {
     this.loadUsers();
   }
 
+  setView(view: 'users' | 'feedback'): void {
+    this.activeView = view;
+    if (view === 'feedback' && this.feedbackItems.length === 0 && !this.feedbackLoading) {
+      this.loadFeedback();
+    }
+  }
+
   loadUsers(): void {
     this.loading = true;
     this.loadError = '';
@@ -72,6 +88,38 @@ export class AdminComponent implements OnInit {
       error: () => {
         this.loadError = 'Failed to load users.';
         this.loading = false;
+      }
+    });
+  }
+
+  loadFeedback(): void {
+    this.feedbackLoading = true;
+    this.feedbackError = '';
+
+    this.api.adminGetFeedback().subscribe({
+      next: res => {
+        this.feedbackItems = res.items;
+        this.feedbackTotal = res.total;
+        this.feedbackLoading = false;
+      },
+      error: () => {
+        this.feedbackError = 'Failed to load feedback.';
+        this.feedbackLoading = false;
+      }
+    });
+  }
+
+  deleteFeedback(item: FeedbackItem): void {
+    if (!confirm(`Delete feedback #${item.id}?`)) return;
+    this.deletingFeedbackId = item.id;
+    this.api.adminDeleteFeedback(item.id).subscribe({
+      next: () => {
+        this.deletingFeedbackId = null;
+        this.loadFeedback();
+      },
+      error: () => {
+        this.deletingFeedbackId = null;
+        alert('Failed to delete feedback.');
       }
     });
   }

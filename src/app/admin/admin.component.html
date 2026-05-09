@@ -1,8 +1,27 @@
 <app-navbar [breadcrumbs]="[{ label: 'Administration' }]"></app-navbar>
 
 <div class="admin-page">
+  <div class="view-toggle" role="group" aria-label="Admin view">
+    <button
+      type="button"
+      class="view-button"
+      [class.view-button--active]="activeView === 'users'"
+      (click)="setView('users')"
+    >
+      Users
+    </button>
+    <button
+      type="button"
+      class="view-button"
+      [class.view-button--active]="activeView === 'feedback'"
+      (click)="setView('feedback')"
+    >
+      Feedback
+    </button>
+  </div>
+
   <!-- Create User Form -->
-  <section class="create-section">
+  <section class="create-section" *ngIf="activeView === 'users'">
     <h2>Create New User</h2>
     <form class="create-form" (ngSubmit)="createUser()">
       <div class="form-row">
@@ -100,7 +119,7 @@
   </div>
 
   <!-- Users Table -->
-  <section class="users-section">
+  <section class="users-section" *ngIf="activeView === 'users'">
     <div class="section-header">
       <h2>Users <span class="count-badge">{{ total }}</span></h2>
     </div>
@@ -135,6 +154,52 @@
           </tr>
           <tr *ngIf="users.length === 0">
             <td colspan="4" class="empty-cell">No users found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Feedback Table -->
+  <section class="users-section" *ngIf="activeView === 'feedback'">
+    <div class="section-header">
+      <h2>Feedback <span class="count-badge">{{ feedbackTotal }}</span></h2>
+    </div>
+
+    <div class="loading-msg" *ngIf="feedbackLoading">Loading…</div>
+    <div class="error-message" *ngIf="feedbackError">{{ feedbackError }}</div>
+
+    <div class="table-wrapper" *ngIf="!feedbackLoading">
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>User ID</th>
+            <th>Text</th>
+            <th>Created</th>
+            <th>Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of feedbackItems">
+            <td class="td-id">{{ item.id }}</td>
+            <td class="td-id">{{ item.user_id }}</td>
+            <td class="td-feedback">{{ item.text }}</td>
+            <td class="td-date">{{ item.created_at | date:'short' }}</td>
+            <td class="td-date">{{ item.updated_at | date:'short' }}</td>
+            <td class="td-actions">
+              <button
+                class="btn-action btn-action--danger"
+                (click)="deleteFeedback(item)"
+                [disabled]="deletingFeedbackId === item.id"
+              >
+                {{ deletingFeedbackId === item.id ? 'Deleting…' : 'Delete' }}
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="feedbackItems.length === 0">
+            <td colspan="6" class="empty-cell">No feedback found.</td>
           </tr>
         </tbody>
       </table>

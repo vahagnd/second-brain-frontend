@@ -10,6 +10,11 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface SignupRequest {
+  username: string;
+  password: string;
+}
+
 export interface TokenResponse {
   access_token: string;
   refresh_token: string;
@@ -34,6 +39,23 @@ export interface UserResponse {
 
 export interface UpdateUsernameRequest {
   new_username: string | null;
+}
+
+export interface UpdatePasswordRequest {
+  current_password: string;
+  new_password: string;
+}
+
+export interface CreateFeedbackRequest {
+  text: string;
+}
+
+export interface FeedbackItem {
+  id: number;
+  text: string;
+  created_at: string;
+  updated_at: string;
+  user_id: number;
 }
 
 // ── Notes ─────────────────────────────────────────────────────────────────────
@@ -96,6 +118,11 @@ export interface AdminUpdatePasswordRequest {
   new_password: string;
 }
 
+export interface AdminFeedbackListResponse {
+  total: number;
+  items: FeedbackItem[];
+}
+
 // ── Health / System ───────────────────────────────────────────────────────────
 
 export interface HealthResponse {
@@ -125,6 +152,10 @@ export class ApiService {
   }
 
   // Auth
+  signup(body: SignupRequest): Observable<UserResponse> {
+    return this.http.post<UserResponse>(`${this.base}/auth/signup`, body);
+  }
+
   login(body: LoginRequest): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${this.base}/auth/login`, body);
   }
@@ -144,6 +175,14 @@ export class ApiService {
 
   updateMe(body: UpdateUsernameRequest): Observable<UserResponse> {
     return this.http.patch<UserResponse>(`${this.base}/users/me`, body);
+  }
+
+  updateMyPassword(body: UpdatePasswordRequest): Observable<UserResponse> {
+    return this.http.patch<UserResponse>(`${this.base}/users/me/password`, body);
+  }
+
+  createFeedback(body: CreateFeedbackRequest): Observable<FeedbackItem> {
+    return this.http.post<FeedbackItem>(`${this.base}/users/feedback`, body);
   }
 
   // Notes
@@ -194,5 +233,14 @@ export class ApiService {
 
   adminUpdatePassword(userId: number, body: AdminUpdatePasswordRequest): Observable<UserResponse> {
     return this.http.patch<UserResponse>(`${this.base}/admin/users/${userId}/password`, body);
+  }
+
+  // Admin – Feedback
+  adminGetFeedback(): Observable<AdminFeedbackListResponse> {
+    return this.http.get<AdminFeedbackListResponse>(`${this.base}/admin/feedback`);
+  }
+
+  adminDeleteFeedback(feedbackId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/admin/feedback/${feedbackId}`);
   }
 }

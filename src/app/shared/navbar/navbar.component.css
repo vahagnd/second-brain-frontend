@@ -159,6 +159,21 @@
   gap: 0.45rem;
 }
 
+.username-button {
+  display: inline-flex;
+  align-items: center;
+  max-width: 150px;
+  padding: 0.25rem 0.4rem;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.username-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .username {
   color: #e2e8f0;
   font-size: 0.875rem;

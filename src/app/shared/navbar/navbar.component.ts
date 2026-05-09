@@ -85,6 +85,12 @@ export class NavbarComponent implements OnInit {
     this.router.navigate([path]);
   }
 
+  goToUser(): void {
+    this.dropdownOpen = false;
+    this.infoOpen = false;
+    this.router.navigate(['/user']);
+  }
+
   logout(): void {
     this.apiService.logout().subscribe({
       complete: () => {

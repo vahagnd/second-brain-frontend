@@ -4,6 +4,33 @@
   padding: 1.5rem 1rem 3rem;
 }
 
+.view-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: #e9edf3;
+  border-radius: 6px;
+}
+
+.view-button {
+  padding: 0.45rem 0.9rem;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  color: #555;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.view-button--active {
+  background: #fff;
+  color: #1a1a2e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
 /* Header */
 .admin-header {
   display: flex;
@@ -287,6 +314,20 @@
 .td-username {
   font-weight: 600;
   color: #222;
+}
+
+.td-feedback {
+  min-width: 260px;
+  max-width: 420px;
+  color: #333;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+
+.td-date {
+  color: #666;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .role-badge {

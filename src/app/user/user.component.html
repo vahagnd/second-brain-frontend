@@ -1,0 +1,127 @@
+<app-navbar [breadcrumbs]="[{ label: 'User' }]"></app-navbar>
+
+<div class="user-page">
+  <section class="profile-section">
+    <div class="section-header">
+      <h2>Profile</h2>
+    </div>
+
+    <div class="loading-msg" *ngIf="loading">Loading…</div>
+    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
+
+    <div class="profile-summary" *ngIf="user && !loading">
+      <div>
+        <span class="summary-label">Username</span>
+        <strong>{{ user.username }}</strong>
+      </div>
+      <div>
+        <span class="summary-label">Role</span>
+        <strong>{{ user.role }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="form-section">
+    <div class="section-header">
+      <h2>Edit Username</h2>
+    </div>
+
+    <form class="stack-form" (ngSubmit)="saveUsername()">
+      <div class="form-group">
+        <label for="username">New Username</label>
+        <input
+          id="username"
+          type="text"
+          name="username"
+          [(ngModel)]="usernameValue"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="error-message" *ngIf="usernameError">{{ usernameError }}</div>
+      <div class="success-message" *ngIf="usernameSuccess">{{ usernameSuccess }}</div>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="usernameLoading || !usernameValue.trim()"
+      >
+        {{ usernameLoading ? 'Saving…' : 'Save Username' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="form-section">
+    <div class="section-header">
+      <h2>Change Password</h2>
+    </div>
+
+    <form class="stack-form" (ngSubmit)="changePassword()">
+      <div class="form-group">
+        <label for="current-password">Current Password</label>
+        <input
+          id="current-password"
+          type="password"
+          name="currentPassword"
+          [(ngModel)]="currentPassword"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="new-password">New Password</label>
+        <input
+          id="new-password"
+          type="password"
+          name="newPassword"
+          [(ngModel)]="newPassword"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+
+      <div class="error-message" *ngIf="passwordError">{{ passwordError }}</div>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="passwordLoading || !currentPassword || !newPassword"
+      >
+        {{ passwordLoading ? 'Changing…' : 'Change Password' }}
+      </button>
+    </form>
+  </section>
+
+  <section class="form-section">
+    <div class="section-header">
+      <h2>Feedback</h2>
+    </div>
+
+    <form class="stack-form" (ngSubmit)="submitFeedback()">
+      <div class="form-group">
+        <label for="feedback">Feedback</label>
+        <textarea
+          id="feedback"
+          name="feedbackText"
+          [(ngModel)]="feedbackText"
+          rows="5"
+          placeholder="Share feedback"
+          required
+        ></textarea>
+      </div>
+
+      <div class="error-message" *ngIf="feedbackError">{{ feedbackError }}</div>
+      <div class="success-message" *ngIf="feedbackSuccess">{{ feedbackSuccess }}</div>
+
+      <button
+        type="submit"
+        class="btn-primary"
+        [disabled]="feedbackLoading || !feedbackText.trim()"
+      >
+        {{ feedbackLoading ? 'Submitting…' : 'Submit Feedback' }}
+      </button>
+    </form>
+  </section>
+</div>

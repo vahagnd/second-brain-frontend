@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { TokenService } from '../token.service';
@@ -13,9 +14,11 @@ import { TokenService } from '../token.service';
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
+  mode: 'login' | 'signup' = 'login';
   username = '';
   password = '';
   error = '';
+  success = '';
   loading = false;
 
   constructor(
@@ -32,7 +35,36 @@ export class LoginComponent {
     if (!this.username || !this.password) return;
     this.loading = true;
     this.error = '';
+    this.success = '';
 
+    if (this.mode === 'signup') {
+      this.signup();
+      return;
+    }
+
+    this.login();
+  }
+
+  setMode(mode: 'login' | 'signup'): void {
+    this.mode = mode;
+    this.error = '';
+    this.success = '';
+  }
+
+  private signup(): void {
+    this.api.signup({ username: this.username, password: this.password }).subscribe({
+      next: () => {
+        this.success = 'Account created. Signing in…';
+        this.login();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.error = err.status === 409 ? 'Username already exists.' : 'Failed to create account.';
+        this.loading = false;
+      }
+    });
+  }
+
+  private login(): void {
     this.api.login({ username: this.username, password: this.password }).subscribe({
       next: tokens => {
         this.tokenService.setTokens(tokens.access_token, tokens.refresh_token);
