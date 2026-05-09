@@ -19,80 +19,111 @@
         <strong>{{ user.role }}</strong>
       </div>
     </div>
-  </section>
 
-  <section class="form-section">
-    <div class="section-header">
-      <h2>Edit Username</h2>
+    <div class="profile-actions" *ngIf="user && !loading">
+      <button type="button" class="btn-small" (click)="openUsernameModal()">
+        Edit Username
+      </button>
+      <button type="button" class="btn-small" (click)="openPasswordModal()">
+        Change Password
+      </button>
     </div>
 
-    <form class="stack-form" (ngSubmit)="saveUsername()">
-      <div class="form-group">
-        <label for="username">New Username</label>
-        <input
-          id="username"
-          type="text"
-          name="username"
-          [(ngModel)]="usernameValue"
-          autocomplete="username"
-          required
-        />
-      </div>
-
-      <div class="error-message" *ngIf="usernameError">{{ usernameError }}</div>
-      <div class="success-message" *ngIf="usernameSuccess">{{ usernameSuccess }}</div>
-
-      <button
-        type="submit"
-        class="btn-primary"
-        [disabled]="usernameLoading || !usernameValue.trim()"
-      >
-        {{ usernameLoading ? 'Saving…' : 'Save Username' }}
-      </button>
-    </form>
+    <div class="success-message" *ngIf="usernameSuccess">{{ usernameSuccess }}</div>
   </section>
 
-  <section class="form-section">
-    <div class="section-header">
-      <h2>Change Password</h2>
+  <div class="modal-overlay" *ngIf="usernameModalOpen" (click)="cancelUsernameChange()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Edit Username</h3>
+      <form class="stack-form" (ngSubmit)="saveUsername()">
+        <div class="form-group">
+          <label for="username-modal">New Username</label>
+          <input
+            id="username-modal"
+            type="text"
+            name="username"
+            [(ngModel)]="usernameValue"
+            autocomplete="username"
+            (keyup.escape)="cancelUsernameChange()"
+            required
+          />
+        </div>
+
+        <div class="error-message" *ngIf="usernameError">{{ usernameError }}</div>
+
+        <div class="modal-actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="usernameLoading || !usernameValue.trim()"
+          >
+            {{ usernameLoading ? 'Saving…' : 'Confirm' }}
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="cancelUsernameChange()"
+            [disabled]="usernameLoading"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
 
-    <form class="stack-form" (ngSubmit)="changePassword()">
-      <div class="form-group">
-        <label for="current-password">Current Password</label>
-        <input
-          id="current-password"
-          type="password"
-          name="currentPassword"
-          [(ngModel)]="currentPassword"
-          autocomplete="current-password"
-          required
-        />
-      </div>
+  <div class="modal-overlay" *ngIf="passwordModalOpen" (click)="cancelPasswordChange()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3>Change Password</h3>
+      <form class="stack-form" (ngSubmit)="changePassword()">
+        <div class="form-group">
+          <label for="current-password-modal">Current Password</label>
+          <input
+            id="current-password-modal"
+            type="password"
+            name="currentPassword"
+            [(ngModel)]="currentPassword"
+            autocomplete="current-password"
+            (keyup.escape)="cancelPasswordChange()"
+            required
+          />
+        </div>
 
-      <div class="form-group">
-        <label for="new-password">New Password</label>
-        <input
-          id="new-password"
-          type="password"
-          name="newPassword"
-          [(ngModel)]="newPassword"
-          autocomplete="new-password"
-          required
-        />
-      </div>
+        <div class="form-group">
+          <label for="new-password-modal">New Password</label>
+          <input
+            id="new-password-modal"
+            type="password"
+            name="newPassword"
+            [(ngModel)]="newPassword"
+            autocomplete="new-password"
+            (keyup.escape)="cancelPasswordChange()"
+            required
+          />
+        </div>
 
-      <div class="error-message" *ngIf="passwordError">{{ passwordError }}</div>
+        <div class="error-message" *ngIf="passwordError">{{ passwordError }}</div>
 
-      <button
-        type="submit"
-        class="btn-primary"
-        [disabled]="passwordLoading || !currentPassword || !newPassword"
-      >
-        {{ passwordLoading ? 'Changing…' : 'Change Password' }}
-      </button>
-    </form>
-  </section>
+        <div class="modal-actions">
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="passwordLoading || !currentPassword || !newPassword"
+          >
+            {{ passwordLoading ? 'Changing…' : 'Confirm' }}
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="cancelPasswordChange()"
+            [disabled]="passwordLoading"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <section class="form-section">
     <div class="section-header">

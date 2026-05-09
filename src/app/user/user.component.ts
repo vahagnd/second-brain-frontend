@@ -23,11 +23,13 @@ export class UserComponent implements OnInit {
   usernameLoading = false;
   usernameError = '';
   usernameSuccess = '';
+  usernameModalOpen = false;
 
   currentPassword = '';
   newPassword = '';
   passwordLoading = false;
   passwordError = '';
+  passwordModalOpen = false;
 
   feedbackText = '';
   feedbackLoading = false;
@@ -61,6 +63,20 @@ export class UserComponent implements OnInit {
     });
   }
 
+  openUsernameModal(): void {
+    this.usernameValue = this.user?.username ?? '';
+    this.usernameError = '';
+    this.usernameSuccess = '';
+    this.usernameModalOpen = true;
+  }
+
+  cancelUsernameChange(): void {
+    if (this.usernameLoading) return;
+    this.usernameValue = this.user?.username ?? '';
+    this.usernameError = '';
+    this.usernameModalOpen = false;
+  }
+
   saveUsername(): void {
     const newUsername = this.usernameValue.trim();
     if (!newUsername || this.usernameLoading) return;
@@ -75,6 +91,7 @@ export class UserComponent implements OnInit {
         this.usernameValue = user.username;
         this.usernameSuccess = 'Username updated.';
         this.usernameLoading = false;
+        this.usernameModalOpen = false;
       },
       error: (err: HttpErrorResponse) => {
         this.usernameLoading = false;
@@ -83,6 +100,21 @@ export class UserComponent implements OnInit {
           : 'Failed to update username.';
       }
     });
+  }
+
+  openPasswordModal(): void {
+    this.currentPassword = '';
+    this.newPassword = '';
+    this.passwordError = '';
+    this.passwordModalOpen = true;
+  }
+
+  cancelPasswordChange(): void {
+    if (this.passwordLoading) return;
+    this.currentPassword = '';
+    this.newPassword = '';
+    this.passwordError = '';
+    this.passwordModalOpen = false;
   }
 
   changePassword(): void {
