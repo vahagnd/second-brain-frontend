@@ -33,7 +33,9 @@
   <div class="navbar-right">
     <!-- User info -->
     <div class="user-info" *ngIf="username">
-      <span class="username">{{ username }}</span>
+      <button class="username-button" type="button" (click)="goToUser()" title="User profile">
+        <span class="username">{{ username }}</span>
+      </button>
       <span class="role-badge" *ngIf="role" [class.role-badge--admin]="role === 'admin'">
         {{ role }}
       </span>

@@ -1,7 +1,28 @@
 <div class="login-wrapper">
   <div class="login-card">
     <h1 class="login-title">Second Brain</h1>
-    <p class="login-subtitle">Sign in to your account</p>
+    <p class="login-subtitle">
+      {{ mode === 'login' ? 'Sign in to your account' : 'Create a username and password account' }}
+    </p>
+
+    <div class="mode-toggle" role="group" aria-label="Authentication mode">
+      <button
+        type="button"
+        [class.mode-button--active]="mode === 'login'"
+        class="mode-button"
+        (click)="setMode('login')"
+      >
+        Sign In
+      </button>
+      <button
+        type="button"
+        [class.mode-button--active]="mode === 'signup'"
+        class="mode-button"
+        (click)="setMode('signup')"
+      >
+        Sign Up
+      </button>
+    </div>
 
     <form class="login-form" (ngSubmit)="onSubmit()">
       <div class="form-group">
@@ -25,15 +46,20 @@
           [(ngModel)]="password"
           name="password"
           placeholder="Enter password"
-          autocomplete="current-password"
+          [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
           required
         />
       </div>
 
       <div class="error-message" *ngIf="error">{{ error }}</div>
+      <div class="success-message" *ngIf="success">{{ success }}</div>
 
       <button type="submit" class="btn-primary" [disabled]="loading">
-        {{ loading ? 'Signing in…' : 'Sign In' }}
+        {{
+          loading
+            ? (mode === 'login' ? 'Signing in…' : 'Creating…')
+            : (mode === 'login' ? 'Sign In' : 'Create Account')
+        }}
       </button>
     </form>
   </div>

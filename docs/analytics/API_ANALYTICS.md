@@ -1,7 +1,7 @@
 # Gateway API Analytics
 
 **Base path:** `/api/v1`
-**Total endpoints:** 17
+**Total endpoints:** 22
 
 ---
 
@@ -11,21 +11,26 @@
 |---|--------|------|-----|:---:|:---:|:---:|
 | 1 | GET | `/health` | health | No | No | 200 |
 | 2 | GET | `/version` | system | No | No | 200 |
-| 3 | POST | `/auth/login` | auth | No | No | 200 |
-| 4 | POST | `/auth/refresh` | auth | No | No | 200 |
-| 5 | POST | `/auth/logout` | auth | Yes | No | 200 |
-| 6 | GET | `/users/me` | users | Yes | No | 200 |
-| 7 | PATCH | `/users/me` | users | Yes | No | 200 |
-| 8 | GET | `/notes` | notes | Yes | No | 200 |
-| 9 | POST | `/notes` | notes | Yes | No | 201 |
-| 10 | GET | `/notes/{note_id}` | notes | Yes | No | 200 |
-| 11 | DELETE | `/notes/{note_id}` | notes | Yes | No | 204 |
-| 12 | POST | `/admin/users` | admin | Yes | Yes | 201 |
-| 13 | GET | `/admin/users` | admin | Yes | Yes | 200 |
-| 14 | GET | `/admin/users/{user_id}` | admin | Yes | Yes | 200 |
-| 15 | DELETE | `/admin/users/{user_id}` | admin | Yes | Yes | 204 |
-| 16 | PATCH | `/admin/users/{user_id}` | admin | Yes | Yes | 200 |
-| 17 | PATCH | `/admin/users/{user_id}/password` | admin | Yes | Yes | 200 |
+| 3 | POST | `/auth/signup` | auth | No | No | 201 |
+| 4 | POST | `/auth/login` | auth | No | No | 200 |
+| 5 | POST | `/auth/refresh` | auth | No | No | 200 |
+| 6 | POST | `/auth/logout` | auth | Yes | No | 200 |
+| 7 | GET | `/users/me` | users | Yes | No | 200 |
+| 8 | PATCH | `/users/me` | users | Yes | No | 200 |
+| 9 | PATCH | `/users/me/password` | users | Yes | No | 200 |
+| 10 | POST | `/users/feedback` | users | Yes | No | 201 |
+| 11 | GET | `/notes` | notes | Yes | No | 200 |
+| 12 | POST | `/notes` | notes | Yes | No | 201 |
+| 13 | GET | `/notes/{note_id}` | notes | Yes | No | 200 |
+| 14 | DELETE | `/notes/{note_id}` | notes | Yes | No | 204 |
+| 15 | POST | `/admin/users` | admin | Yes | Yes | 201 |
+| 16 | GET | `/admin/feedback` | admin | Yes | Yes | 200 |
+| 17 | DELETE | `/admin/feedback/{feedback_id}` | admin | Yes | Yes | 204 |
+| 18 | GET | `/admin/users` | admin | Yes | Yes | 200 |
+| 19 | GET | `/admin/users/{user_id}` | admin | Yes | Yes | 200 |
+| 20 | DELETE | `/admin/users/{user_id}` | admin | Yes | Yes | 204 |
+| 21 | PATCH | `/admin/users/{user_id}` | admin | Yes | Yes | 200 |
+| 22 | PATCH | `/admin/users/{user_id}/password` | admin | Yes | Yes | 200 |
 
 ---
 
@@ -60,6 +65,29 @@
 ---
 
 ### Auth
+
+#### `POST /auth/signup`
+
+- **Description:** Create a regular user account.
+- **Auth:** None
+- **Request Body:**
+  ```json
+  {
+    "username": "string",
+    "password": "string"
+  }
+  ```
+- **Response 201:**
+  ```json
+  {
+    "id": 1,
+    "username": "string",
+    "role": "user"
+  }
+  ```
+- **Response 409:** Username already exists
+
+---
 
 #### `POST /auth/login`
 
@@ -151,6 +179,53 @@
   ```
 - **Response 401:** Unauthenticated
 - **Response 409:** Username already taken
+
+---
+
+#### `PATCH /users/me/password`
+
+- **Description:** Update the current authenticated user's password and revoke all refresh tokens for the user.
+- **Auth:** Bearer token (JWT)
+- **Request Body:**
+  ```json
+  {
+    "current_password": "string",
+    "new_password": "string"
+  }
+  ```
+- **Response 200:**
+  ```json
+  {
+    "id": 1,
+    "username": "string",
+    "role": "string"
+  }
+  ```
+- **Response 401:** Unauthenticated or invalid current password
+
+---
+
+#### `POST /users/feedback`
+
+- **Description:** Create feedback for the current authenticated user.
+- **Auth:** Bearer token (JWT)
+- **Request Body:**
+  ```json
+  { "text": "string" }
+  ```
+- **Response 201:**
+  ```json
+  {
+    "id": 1,
+    "text": "string",
+    "created_at": "2026-05-09T00:00:00Z",
+    "updated_at": "2026-05-09T00:00:00Z",
+    "user_id": 1
+  }
+  ```
+- **Response 401:** Unauthenticated
+- **Response 403:** Forbidden - insufficient permissions
+- **Response 422:** Validation error
 
 ---
 
@@ -311,6 +386,47 @@
 
 ---
 
+#### `GET /admin/feedback`
+
+- **Description:** List all submitted feedback.
+- **Auth:** Bearer token (JWT) - admin role required
+- **Response 200:**
+  ```json
+  {
+    "total": 1,
+    "items": [
+      {
+        "id": 1,
+        "text": "string",
+        "created_at": "2026-05-09T00:00:00Z",
+        "updated_at": "2026-05-09T00:00:00Z",
+        "user_id": 1
+      }
+    ]
+  }
+  ```
+- **Response 401:** Unauthenticated
+- **Response 403:** Forbidden - admin role required
+
+---
+
+#### `DELETE /admin/feedback/{feedback_id}`
+
+- **Description:** Delete feedback by ID.
+- **Auth:** Bearer token (JWT) - admin role required
+- **Path Parameters:**
+
+  | Parameter | Type | Description |
+  |-----------|------|-------------|
+  | `feedback_id` | int | Feedback ID |
+
+- **Response 204:** No content
+- **Response 401:** Unauthenticated
+- **Response 403:** Forbidden - admin role required
+- **Response 404:** Feedback not found
+
+---
+
 #### `GET /admin/users`
 
 - **Description:** List all users.
@@ -439,39 +555,39 @@
 |-----|------:|
 | health | 1 |
 | system | 1 |
-| auth | 3 |
-| users | 2 |
+| auth | 4 |
+| users | 4 |
 | notes | 4 |
-| admin | 6 |
-| **Total** | **17** |
+| admin | 8 |
+| **Total** | **22** |
 
 ### HTTP Method Distribution
 
 | Method | Count |
 |--------|------:|
-| GET | 8 |
-| POST | 4 |
-| PATCH | 3 |
-| DELETE | 2 |
-| **Total** | **17** |
+| GET | 9 |
+| POST | 6 |
+| PATCH | 4 |
+| DELETE | 3 |
+| **Total** | **22** |
 
 ### Auth Requirements
 
 | Category | Count |
 |----------|------:|
-| No auth required | 4 |
-| Auth required (any role) | 7 |
-| Auth required (admin only) | 6 |
-| **Total** | **17** |
+| No auth required | 5 |
+| Auth required (any role) | 9 |
+| Auth required (admin only) | 8 |
+| **Total** | **22** |
 
 ### Status Code Usage
 
 | Status Code | Meaning | Endpoint Count |
 |-------------|---------|:--------------:|
-| 200 | OK | 13 |
-| 201 | Created | 2 |
-| 204 | No Content | 2 |
-| 401 | Unauthorized | 15 |
-| 403 | Forbidden | 10 |
-| 404 | Not Found | 6 |
-| 409 | Conflict | 4 |
+| 200 | OK | 15 |
+| 201 | Created | 4 |
+| 204 | No Content | 3 |
+| 401 | Unauthorized | 19 |
+| 403 | Forbidden | 13 |
+| 404 | Not Found | 7 |
+| 409 | Conflict | 5 |
