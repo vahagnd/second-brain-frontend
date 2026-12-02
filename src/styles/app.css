@@ -7,7 +7,7 @@
 /* App pages sit on the alternate grey; panels on them are white (or dark surface). */
 body { background: var(--bg-2); }
 
-.app-main {
+.app-main {  /* content column inside the shell */
   width: 100%; max-width: var(--app-maxw); margin: 0 auto;
   padding: clamp(24px, 4vw, 44px) max(var(--gutter), env(safe-area-inset-right)) 72px max(var(--gutter), env(safe-area-inset-left));
 }

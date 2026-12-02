@@ -10,17 +10,18 @@ src/app/
     auth.guard.ts
     token.service.ts
   notes/
-    notes.component.ts|html|css
+    notes.component.ts|html|css     # list pane + reader outlet
+    notes-events.service.ts         # reader → list "notes changed" signal
     note-detail/
-      note-detail.component.ts|html|css
+      note-detail.component.ts|html|css   # the reader (child route :id)
   user/
     user.component.ts|html|css
   admin/
     admin.component.ts|html|css
     admin.guard.ts
   shared/
-    navbar/
-      navbar.component.ts|html|css
+    shell/
+      shell.component.ts|html|css   # side menu + content outlet for signed-in pages
     dialog/
       dialog.component.ts           # modal on top of the native <dialog>
       confirm-dialog.component.ts   # "Are you sure?" dialog (replaces confirm())
@@ -55,12 +56,13 @@ src/
 - Colours live only in `src/styles/tokens.css`. Page `.css` files hold layout rules only and use the
   tokens and the global classes (`ui-btn`, `ui-seg`, `ui-pill`, `ui-tag`, `panel`, `field`, `input`,
   `select-wrap`, `notice`, `menu-panel`, `dialog`, `table stack-table`, …).
-- Signed-in pages use the app-shell layout: `<app-navbar />`, then `<main class="app-main">` with a
-  `page-head` (mono eyebrow, title ending in a full stop, muted lead) and `panel`s on the grey page
-  background. Tables use `stack-table` + `data-label` so each row becomes a card on phones.
+- Signed-in pages render inside `ShellComponent` (side menu on the left, page on the right). Profile and
+  Administration use `<div class="app-main">` with a `page-head` (mono eyebrow, title ending in a full
+  stop, muted lead) on the grey page background. The notes page fills the whole content area with its
+  two panes. Tables use `stack-table` + `data-label` so each row becomes a card on phones.
 - Fonts are bundled (`src/assets/fonts/`), nothing is loaded from a font CDN.
 - App icon: "linked dots" in white on an indigo rounded square (`favicon.svg`, with `favicon.ico` and
-  `apple-touch-icon.png` fallbacks). The same mark is drawn inline next to "Second Brain" in the top bar
+  `apple-touch-icon.png` fallbacks). The same mark is drawn inline next to "Second Brain" in the side menu
   and on the login page.
 
 ### Light / dark
@@ -69,7 +71,8 @@ src/
   the page never flashes the wrong theme. A saved choice wins; otherwise it follows the OS setting.
 - `ThemeService` (`theme` signal, `toggle()`) flips `data-theme` and saves the choice in `localStorage`
   under `theme`. While nothing is saved, it follows OS changes live.
-- `ThemeToggleComponent` is the sun/moon icon button, shown in the top bar and on the login page.
+- `ThemeToggleComponent` is the sun/moon icon button, shown at the bottom of the side menu and on the
+  login page.
 
 ### Dialogs
 
@@ -82,20 +85,19 @@ src/
 
 ---
 
-## Top Bar (NavbarComponent)
+## Side Menu (ShellComponent)
 
-Shown on every signed-in page as `<app-navbar />` (no inputs). Sticky, frosted, hairline bottom.
+The parent route of every signed-in page (`canActivate` + `canActivateChild`: `AuthGuard`). It renders the
+side menu and a `<router-outlet>` for the page.
 
-- **Home link** (logo + "Second Brain"): always goes to `/notes`.
-- **Section menu**, separate from the home link: the button shows the current section (Notes,
-  Administration or Profile, worked out from the URL). The menu lists **Notes**, plus **Administration**
-  for admins only; the current one is ticked.
-- **Right side**: the light/dark switch, then the **account menu** (button shows the username) with
-  **Profile** (`/user`), **About** (expands in place to show the frontend version and the backend version
-  from `GET /version`, fetched once on first open) and **Sign out**. There is no role label in the bar.
-- Menus close on an outside click, on Escape, and after choosing an item.
-- On narrow phones the "Second Brain" text is hidden (the logo stays) and long usernames are cut with an
-  ellipsis.
+- **Home link** (logo + "Second Brain") at the top: always goes to `/notes`.
+- **Navigation**: **Notes**, plus **Administration** for admins only; the current page is highlighted.
+- **Bottom**: the light/dark switch, then the **account button** (initial + username). It opens a menu
+  upwards with **Profile** (`/user`), **About** (expands in place to show the frontend version and the
+  backend version from `GET /version`, fetched once on first open) and **Sign out**. No role label.
+- Menus close on an outside click, on Escape, and on any navigation.
+- Below 900px the side menu is a drawer: a 56px top bar with a menu button and the brand opens it over
+  the page with a dimmed backdrop; a tap on the backdrop, Escape or any navigation closes it.
 
 ---
 
@@ -104,10 +106,12 @@ Shown on every signed-in page as `<app-navbar />` (no inputs). Sticky, frosted, 
 | Path | Component | Guard |
 |------|-----------|-------|
 | `/login` | `LoginComponent` | redirect to `/notes` if a token is stored |
-| `/notes` | `NotesComponent` | `AuthGuard` |
-| `/notes/:id` | `NoteDetailComponent` | `AuthGuard` |
-| `/user` | `UserComponent` | `AuthGuard` |
-| `/admin` | `AdminComponent` | `AuthGuard` + `AdminGuard` |
+| `/` (shell) | `ShellComponent`, parent of the rows below | `AuthGuard` (activate + child) |
+| `/notes` | `NotesComponent` (list + empty reader) | via shell |
+| `/notes/:id` | `NoteDetailComponent`, child of `/notes`, shown in the reader pane | via shell |
+| `/user` | `UserComponent` | via shell |
+| `/admin` | `AdminComponent` | via shell + `AdminGuard` |
+| `` (empty) | redirect to `/notes` | — |
 | `**` | redirect to `/notes` | — |
 
 ---
@@ -181,36 +185,46 @@ Define interfaces for every request body and response shape.
 
 ## Notes Page Behavior
 
+Two panes, each scrolling on its own: the **list** on the left (about 400px) and the **reader** on the
+right. Below 900px only one shows: the list, or the open note with an "All notes" back link.
+
 - On load: fetch notes with default params (newest first)
-- Search panel: `search` input, a **Keyword / Semantic** switch (`search_type` `like` / `semantic`), a
-  results-count field (`top_k`, semantic only) and a Search button (Enter also searches)
+- **Write a note** box at the top of the list: type and press Save (or Ctrl/Cmd + Enter). On success the
+  box clears, the list reloads from page 1 and the new note opens in the reader.
+- On `POST /notes` 409 response: a warning under the box shows the message and the `similar_notes` (each
+  links to that note, with its score) and offers **Save anyway** (sends the same text again), **Keep
+  editing** or **Discard**. The box is locked while the warning shows.
+- Search: `search` input, a **Keyword / Semantic** switch (`search_type` `like` / `semantic`), a
+  results-count field (`top_k`, semantic only) and a Search button (Enter also searches); "clear" resets it
 - **Sort by** select: Newest first (`id desc`, default), Oldest first (`id asc`), Recently updated
   (`updated_at desc`), Content A–Z (`content asc`), Content Z–A (`content desc`). Changing it reloads page 1.
-- Notes are list rows: the text (up to two lines) and a mono meta line `#id · Created · Updated`
-  (plus `User N` for admins). The whole row links to `/notes/:id`.
-- Display `score` as a "0.93 match" pill on each row when the search type is `semantic`
-- Pagination: Prev / Next, page numbers (on phones `page / pages`), and a per-page select (5/10/25/50)
-- Create note: **New note** opens a dialog with a textarea
-- On `POST /notes` 409 response: the dialog shows the message and the `similar_notes` list with scores,
-  with **Create anyway** (resubmits) or Cancel
-- The user id and the delete button are shown only to admins (role from `CurrentUserService`); delete asks
-  in a confirm dialog first
+- List rows: the text (up to two lines) and a mono meta line `date · #id` (plus `user N` for admins, and
+  "0.93 match" in semantic search). Each row links to `/notes/:id`; the open note is highlighted.
+- Pages: previous / next with `page / pages`, and a per-page select (5/10/25/50)
+- With no note open, the reader shows "Pick a note to read it."
 
 ---
 
-## Note Detail Page Behavior
+## Note Reader (NoteDetailComponent)
 
-- "← Notes" back link, the full note text (line breaks kept), and ID / Created / Updated
-- **Delete note** asks in a confirm dialog, then returns to `/notes`; a failure shows inside the dialog
+- Child route `/notes/:id` in the reader pane. The component is reused when another note is picked, so it
+  follows the `:id` parameter and loads that note.
+- Shows `Note #id`, the full text (line breaks kept) and Created / Updated / ID.
+- **Delete** asks in a confirm dialog; on success it tells the list to reload (`NotesEvents`) and goes to
+  `/notes`. A failure shows inside the dialog.
 
 ---
 
 ## User Page Behavior
 
-- Shows the current user (from `CurrentUserService`: username and role) and lets them change their
-  username and password (each in a dialog) and send feedback
-- Change password (`PATCH /users/me/password`): on success the user stays signed in, the modal closes and
-  the page shows "Password changed. You were signed out on your other devices." (the backend keeps this
+- A settings page: one section per topic with a label column (title + one line) beside its form, and
+  hairlines between sections. Everything is edited in place, no dialogs.
+- **Account**: username field (Save is enabled only when it changed; Cancel puts it back) and the role
+  (read-only). On 409: "Username already taken."
+- **Password**: current + new password
+- **Feedback**: textarea + Send
+- Change password (`PATCH /users/me/password`): on success the user stays signed in, the fields clear and
+  the section shows "Password changed. You were signed out on your other devices." (the backend keeps this
   session's token and deletes all others). On 401 it shows "Current password is incorrect."
 
 ---

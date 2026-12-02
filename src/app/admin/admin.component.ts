@@ -8,7 +8,6 @@ import {
   FeedbackItem
 } from '../core/api.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { NavbarComponent } from '../shared/navbar/navbar.component';
 import { DialogComponent } from '../shared/dialog/dialog.component';
 import { ConfirmDialogComponent } from '../shared/dialog/confirm-dialog.component';
 
@@ -35,7 +34,7 @@ type PendingDelete =
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [DatePipe, FormsModule, NavbarComponent, DialogComponent, ConfirmDialogComponent],
+  imports: [DatePipe, FormsModule, DialogComponent, ConfirmDialogComponent],
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.css']
 })

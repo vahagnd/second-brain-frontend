@@ -1,2 +1,18 @@
-.profile-notices { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
-.profile-form { display: flex; flex-direction: column; gap: 14px; }
+/* Settings layout: a label column (title + one line) beside each form, hairlines between sections. */
+.settings { max-width: 960px; }
+
+.setting {
+  display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 16px 40px;
+  padding: 28px 0; border-top: 1px solid var(--hairline);
+}
+.setting-title { font: 600 16px/1.3 var(--font-sans); letter-spacing: -.01em; }
+.setting-text { margin: 6px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+
+.setting-body { display: flex; flex-direction: column; gap: 14px; }
+.setting-role { display: flex; align-items: center; gap: 12px; }
+.setting-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--hairline); }
+
+@media (max-width: 760px) {
+  .setting { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
+  .setting-actions .ui-btn { flex: 1 1 auto; }
+}

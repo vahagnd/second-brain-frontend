@@ -1,7 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ApiService,
   NoteItem,
@@ -9,10 +11,7 @@ import {
   NoteConflictResponse
 } from '../core/api.service';
 import { CurrentUserService } from '../core/current-user.service';
-import { HttpErrorResponse } from '@angular/common/http';
-import { NavbarComponent } from '../shared/navbar/navbar.component';
-import { DialogComponent } from '../shared/dialog/dialog.component';
-import { ConfirmDialogComponent } from '../shared/dialog/confirm-dialog.component';
+import { NotesEvents } from './notes-events.service';
 
 type SortKey = 'newest' | 'oldest' | 'updated' | 'content-asc' | 'content-desc';
 
@@ -32,22 +31,25 @@ export const SORT_OPTIONS: SortOption[] = [
   { key: 'content-desc', label: 'Content Z–A', sortBy: 'content', orderBy: 'desc' }
 ];
 
+/**
+ * Notes page: the list (with the "write a note" box, search, sort and pages) on the left and the
+ * reader on the right. /notes/:id is a child route shown in the reader's outlet.
+ */
 @Component({
   selector: 'app-notes',
   standalone: true,
-  imports: [
-    DatePipe,
-    DecimalPipe,
-    FormsModule,
-    RouterLink,
-    NavbarComponent,
-    DialogComponent,
-    ConfirmDialogComponent
-  ],
+  imports: [DatePipe, DecimalPipe, FormsModule, RouterLink, RouterLinkActive, RouterOutlet],
+  providers: [NotesEvents],
   templateUrl: './notes.component.html',
   styleUrls: ['./notes.component.css']
 })
 export class NotesComponent implements OnInit {
+  private readonly api = inject(ApiService);
+  private readonly currentUser = inject(CurrentUserService);
+  private readonly router = inject(Router);
+  private readonly events = inject(NotesEvents);
+  private readonly destroyRef = inject(DestroyRef);
+
   notes: NoteItem[] = [];
   isAdmin = false;
   total = 0;
@@ -63,58 +65,31 @@ export class NotesComponent implements OnInit {
   readonly sortOptions = SORT_OPTIONS;
   topK = 5;
 
-  newNoteContent = '';
-  createError = '';
-  createLoading = false;
-
-  showModal = false;
-
-  // 409 duplicate handling
-  similarNotes: NoteItem[] = [];
-  conflictMessage = '';
-  pendingContent = '';
-  showConflict = false;
-
   loadError = '';
   loading = false;
 
-  // Delete confirmation (admins)
-  pendingDelete: NoteItem | null = null;
-  deleteBusy = false;
-  deleteError = '';
+  /** True while a note is open in the reader (a child route is active). */
+  hasOpenNote = false;
 
-  get pageNumbers(): (number | '...')[] {
-    const total = this.pages;
-    const current = this.page;
-    if (total <= 7) {
-      return Array.from({ length: total }, (_, i) => i + 1);
-    }
-    const pages: (number | '...')[] = [];
-    const delta = 2;
-    const left = current - delta;
-    const right = current + delta;
-
-    pages.push(1);
-    if (left > 2) pages.push('...');
-    for (let i = Math.max(2, left); i <= Math.min(total - 1, right); i++) {
-      pages.push(i);
-    }
-    if (right < total - 1) pages.push('...');
-    pages.push(total);
-    return pages;
-  }
-
-  constructor(
-    private api: ApiService,
-    private currentUser: CurrentUserService
-  ) {}
+  // "Write a note" box
+  draft = '';
+  saving = false;
+  saveError = '';
+  // 409: similar notes already exist
+  similarNotes: NoteItem[] = [];
+  conflictMessage = '';
 
   ngOnInit(): void {
     this.currentUser.load().subscribe({
       next: user => (this.isAdmin = user.role === 'admin'),
       error: () => (this.isAdmin = false)
     });
+    this.events.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadNotes());
     this.loadNotes();
+  }
+
+  get hasConflict(): boolean {
+    return this.similarNotes.length > 0 || this.conflictMessage !== '';
   }
 
   setSearchType(type: 'like' | 'semantic'): void {
@@ -125,15 +100,14 @@ export class NotesComponent implements OnInit {
     this.loading = true;
     this.loadError = '';
 
+    const sort = SORT_OPTIONS.find(option => option.key === this.sort) ?? SORT_OPTIONS[0];
     const params: NotesQueryParams = {
       search_type: this.searchType,
       page: this.page,
-      limit: this.limit
+      limit: this.limit,
+      sort_by: sort.sortBy,
+      order_by: sort.orderBy
     };
-
-    const sort = SORT_OPTIONS.find(option => option.key === this.sort) ?? SORT_OPTIONS[0];
-    params.sort_by = sort.sortBy;
-    params.order_by = sort.orderBy;
 
     if (this.searchType === 'semantic') {
       params.top_k = this.topK;
@@ -148,7 +122,7 @@ export class NotesComponent implements OnInit {
       next: res => {
         this.notes = res.items;
         this.total = res.total;
-        this.pages = res.pages;
+        this.pages = Math.max(res.pages, 1);
         this.loading = false;
       },
       error: () => {
@@ -163,7 +137,17 @@ export class NotesComponent implements OnInit {
     this.loadNotes();
   }
 
+  clearSearch(): void {
+    this.search = '';
+    this.onSearch();
+  }
+
   onSortChange(): void {
+    this.page = 1;
+    this.loadNotes();
+  }
+
+  onLimitChange(): void {
     this.page = 1;
     this.loadNotes();
   }
@@ -182,105 +166,56 @@ export class NotesComponent implements OnInit {
     }
   }
 
-  goToPageNum(p: number): void {
-    if (p !== this.page) {
-      this.page = p;
-      this.loadNotes();
+  // ── Write a note ───────────────────────────────────────────────────────────
+
+  /** Ctrl/Cmd + Enter saves from the textarea. */
+  onDraftKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      this.save();
     }
   }
 
-  onLimitChange(): void {
-    this.page = 1;
-    this.loadNotes();
-  }
+  save(force = false): void {
+    const content = this.draft.trim();
+    if (!content || this.saving) return;
+    if (this.hasConflict && !force) return;
 
-  openModal(): void {
-    this.showModal = true;
-    this.newNoteContent = '';
-    this.createError = '';
-    this.showConflict = false;
-    this.similarNotes = [];
-    this.conflictMessage = '';
-    this.pendingContent = '';
-  }
-
-  closeModal(): void {
-    this.showModal = false;
-    this.newNoteContent = '';
-    this.createError = '';
-    this.showConflict = false;
-    this.similarNotes = [];
-    this.conflictMessage = '';
-    this.pendingContent = '';
-  }
-
-  createNote(forceCreate = false): void {
-    const content = forceCreate ? this.pendingContent : this.newNoteContent.trim();
-    if (!content) return;
-
-    this.createLoading = true;
-    this.createError = '';
+    this.saving = true;
+    this.saveError = '';
 
     this.api.createNote({ content }).subscribe({
-      next: () => {
-        this.closeModal();
-        this.createLoading = false;
+      next: note => {
+        this.saving = false;
+        this.discard();
         this.page = 1;
         this.loadNotes();
+        this.router.navigate(['/notes', note.id]);
       },
       error: (err: HttpErrorResponse) => {
-        this.createLoading = false;
+        this.saving = false;
         if (err.status === 409) {
           const body = err.error as NoteConflictResponse;
           this.conflictMessage = body.message;
           this.similarNotes = body.similar_notes;
-          this.pendingContent = content;
-          this.showConflict = true;
         } else {
-          this.createError = 'Failed to create note.';
+          this.saveError = 'Failed to save the note.';
         }
       }
     });
   }
 
-  cancelConflict(): void {
-    this.showConflict = false;
+  /** Clears the box and any warning. */
+  discard(): void {
+    this.draft = '';
+    this.saveError = '';
     this.similarNotes = [];
     this.conflictMessage = '';
-    this.pendingContent = '';
-    this.newNoteContent = '';
   }
 
-  confirmCreate(): void {
-    this.showConflict = false;
-    this.createNote(true);
-  }
-
-  askDelete(note: NoteItem): void {
-    this.pendingDelete = note;
-    this.deleteError = '';
-  }
-
-  cancelDelete(): void {
-    if (this.deleteBusy) return;
-    this.pendingDelete = null;
-    this.deleteError = '';
-  }
-
-  confirmDelete(): void {
-    if (!this.pendingDelete || this.deleteBusy) return;
-    this.deleteBusy = true;
-    this.deleteError = '';
-    this.api.deleteNote(this.pendingDelete.id).subscribe({
-      next: () => {
-        this.deleteBusy = false;
-        this.pendingDelete = null;
-        this.loadNotes();
-      },
-      error: () => {
-        this.deleteBusy = false;
-        this.deleteError = 'Failed to delete note.';
-      }
-    });
+  /** Back to editing after the "similar notes" warning. */
+  keepEditing(): void {
+    this.similarNotes = [];
+    this.conflictMessage = '';
   }
 }

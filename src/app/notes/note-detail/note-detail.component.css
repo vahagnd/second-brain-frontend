@@ -1,6 +1,30 @@
-/* The note itself: full text in the ink colour, line breaks kept, comfortable to read. */
-.detail-content {
-  padding: clamp(20px, 3vw, 32px);
-  font-size: 16.5px; line-height: 1.7; color: var(--text);
+/* A calm reading column: large text in the ink colour, line breaks kept. */
+.reader {
+  max-width: 760px; margin: 0 auto;
+  padding: 20px clamp(20px, 4vw, 56px) 64px;
+}
+.reader-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: clamp(16px, 4vh, 40px); }
+.reader-back { margin: 0; visibility: hidden; }
+.reader-delete { margin-left: auto; }
+
+.reader-text {
+  font-size: clamp(17px, 1.4vw, 19px); line-height: 1.75; letter-spacing: -.003em; color: var(--text);
   white-space: pre-wrap; overflow-wrap: anywhere;
+}
+
+.reader-meta {
+  display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 40px 0 0; padding-top: 18px;
+  border-top: 1px solid var(--hairline);
+}
+.reader-meta dt { font: 500 10.5px/1.4 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-2); }
+.reader-meta dd { margin: 4px 0 0; font: 400 13px/1.4 var(--font-mono); color: var(--muted); }
+
+.reader-state { margin: 0; padding: 48px 0; text-align: center; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.reader-state b { display: block; color: var(--text); font-weight: 600; }
+
+/* On phones the reader takes the whole screen, so it needs its own way back. */
+@media (max-width: 900px) {
+  .reader { padding: 8px max(var(--gutter), env(safe-area-inset-right)) 48px max(var(--gutter), env(safe-area-inset-left)); }
+  .reader-back { visibility: visible; }
+  .reader-top { margin-bottom: 16px; }
 }

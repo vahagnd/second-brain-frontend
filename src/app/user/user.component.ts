@@ -1,19 +1,21 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService, UserResponse } from '../core/api.service';
 import { CurrentUserService } from '../core/current-user.service';
-import { NavbarComponent } from '../shared/navbar/navbar.component';
-import { DialogComponent } from '../shared/dialog/dialog.component';
 
+/** Profile: settings-style sections for the username, the password and feedback, edited in place. */
 @Component({
   selector: 'app-user',
   standalone: true,
-  imports: [FormsModule, NavbarComponent, DialogComponent],
+  imports: [FormsModule],
   templateUrl: './user.component.html',
   styleUrls: ['./user.component.css']
 })
 export class UserComponent implements OnInit {
+  private readonly api = inject(ApiService);
+  private readonly currentUser = inject(CurrentUserService);
+
   user: UserResponse | null = null;
   loadError = '';
   loading = false;
@@ -22,27 +24,25 @@ export class UserComponent implements OnInit {
   usernameLoading = false;
   usernameError = '';
   usernameSuccess = '';
-  usernameModalOpen = false;
 
   currentPassword = '';
   newPassword = '';
   passwordLoading = false;
   passwordError = '';
   passwordSuccess = '';
-  passwordModalOpen = false;
 
   feedbackText = '';
   feedbackLoading = false;
   feedbackError = '';
   feedbackSuccess = '';
 
-  constructor(
-    private api: ApiService,
-    private currentUser: CurrentUserService
-  ) {}
-
   ngOnInit(): void {
     this.loadUser();
+  }
+
+  get usernameChanged(): boolean {
+    const value = this.usernameValue.trim();
+    return !!value && value !== this.user?.username;
   }
 
   loadUser(): void {
@@ -62,23 +62,14 @@ export class UserComponent implements OnInit {
     });
   }
 
-  openUsernameModal(): void {
+  resetUsername(): void {
     this.usernameValue = this.user?.username ?? '';
     this.usernameError = '';
-    this.usernameSuccess = '';
-    this.usernameModalOpen = true;
-  }
-
-  cancelUsernameChange(): void {
-    if (this.usernameLoading) return;
-    this.usernameValue = this.user?.username ?? '';
-    this.usernameError = '';
-    this.usernameModalOpen = false;
   }
 
   saveUsername(): void {
     const newUsername = this.usernameValue.trim();
-    if (!newUsername || this.usernameLoading) return;
+    if (!this.usernameChanged || this.usernameLoading) return;
 
     this.usernameLoading = true;
     this.usernameError = '';
@@ -91,7 +82,6 @@ export class UserComponent implements OnInit {
         this.usernameValue = user.username;
         this.usernameSuccess = 'Username updated.';
         this.usernameLoading = false;
-        this.usernameModalOpen = false;
       },
       error: (err: HttpErrorResponse) => {
         this.usernameLoading = false;
@@ -102,27 +92,12 @@ export class UserComponent implements OnInit {
     });
   }
 
-  openPasswordModal(): void {
-    this.currentPassword = '';
-    this.newPassword = '';
-    this.passwordError = '';
-    this.passwordSuccess = '';
-    this.passwordModalOpen = true;
-  }
-
-  cancelPasswordChange(): void {
-    if (this.passwordLoading) return;
-    this.currentPassword = '';
-    this.newPassword = '';
-    this.passwordError = '';
-    this.passwordModalOpen = false;
-  }
-
   changePassword(): void {
     if (!this.currentPassword || !this.newPassword || this.passwordLoading) return;
 
     this.passwordLoading = true;
     this.passwordError = '';
+    this.passwordSuccess = '';
 
     this.api.updateMyPassword({
       current_password: this.currentPassword,
@@ -133,7 +108,6 @@ export class UserComponent implements OnInit {
         this.currentPassword = '';
         this.newPassword = '';
         this.passwordLoading = false;
-        this.passwordModalOpen = false;
         this.passwordSuccess = 'Password changed. You were signed out on your other devices.';
       },
       error: (err: HttpErrorResponse) => {
