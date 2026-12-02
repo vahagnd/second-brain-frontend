@@ -67,7 +67,7 @@ export class LoginComponent {
   private login(): void {
     this.api.login({ username: this.username, password: this.password }).subscribe({
       next: tokens => {
-        this.tokenService.setTokens(tokens.access_token, tokens.refresh_token);
+        this.tokenService.setToken(tokens.access_token);
         this.router.navigate(['/notes']);
       },
       error: () => {

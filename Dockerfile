@@ -7,7 +7,6 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build -- --configuration production
 
 ARG GIT_VERSION=dev
 ENV GIT_VERSION=$GIT_VERSION

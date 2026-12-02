@@ -8,7 +8,7 @@ import {
   NotesQueryParams,
   NoteConflictResponse
 } from '../core/api.service';
-import { TokenService } from '../auth/token.service';
+import { CurrentUserService } from '../core/current-user.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
 
@@ -24,6 +24,7 @@ type SortOrder = 'asc' | 'desc' | 'none';
 })
 export class NotesComponent implements OnInit {
   notes: NoteItem[] = [];
+  isAdmin = false;
   total = 0;
   page = 1;
   pages = 1;
@@ -75,11 +76,15 @@ export class NotesComponent implements OnInit {
 
   constructor(
     private api: ApiService,
-    private tokenService: TokenService,
+    private currentUser: CurrentUserService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
+    this.currentUser.load().subscribe({
+      next: user => (this.isAdmin = user.role === 'admin'),
+      error: () => (this.isAdmin = false)
+    });
     this.loadNotes();
   }
 
@@ -264,7 +269,4 @@ export class NotesComponent implements OnInit {
     });
   }
 
-  get isAdmin(): boolean {
-    return this.tokenService.getRole() === 'admin';
-  }
 }

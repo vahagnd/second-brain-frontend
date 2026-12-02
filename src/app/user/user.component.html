@@ -30,6 +30,7 @@
     </div>
 
     <div class="success-message" *ngIf="usernameSuccess">{{ usernameSuccess }}</div>
+    <div class="success-message" *ngIf="passwordSuccess">{{ passwordSuccess }}</div>
   </section>
 
   <div class="modal-overlay" *ngIf="usernameModalOpen" (click)="cancelUsernameChange()">

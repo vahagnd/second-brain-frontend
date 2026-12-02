@@ -2,9 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { ApiService, UserResponse } from '../core/api.service';
-import { TokenService } from '../auth/token.service';
+import { CurrentUserService } from '../core/current-user.service';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
 
 @Component({
@@ -29,6 +28,7 @@ export class UserComponent implements OnInit {
   newPassword = '';
   passwordLoading = false;
   passwordError = '';
+  passwordSuccess = '';
   passwordModalOpen = false;
 
   feedbackText = '';
@@ -38,8 +38,7 @@ export class UserComponent implements OnInit {
 
   constructor(
     private api: ApiService,
-    private tokenService: TokenService,
-    private router: Router
+    private currentUser: CurrentUserService
   ) {}
 
   ngOnInit(): void {
@@ -50,7 +49,7 @@ export class UserComponent implements OnInit {
     this.loading = true;
     this.loadError = '';
 
-    this.api.getMe().subscribe({
+    this.currentUser.load().subscribe({
       next: user => {
         this.user = user;
         this.usernameValue = user.username;
@@ -87,6 +86,7 @@ export class UserComponent implements OnInit {
 
     this.api.updateMe({ new_username: newUsername }).subscribe({
       next: user => {
+        this.currentUser.set(user);
         this.user = user;
         this.usernameValue = user.username;
         this.usernameSuccess = 'Username updated.';
@@ -106,6 +106,7 @@ export class UserComponent implements OnInit {
     this.currentPassword = '';
     this.newPassword = '';
     this.passwordError = '';
+    this.passwordSuccess = '';
     this.passwordModalOpen = true;
   }
 
@@ -128,8 +129,12 @@ export class UserComponent implements OnInit {
       new_password: this.newPassword
     }).subscribe({
       next: () => {
-        this.tokenService.clearTokens();
-        this.router.navigate(['/login']);
+        // The backend keeps this session and signs out every other one.
+        this.currentPassword = '';
+        this.newPassword = '';
+        this.passwordLoading = false;
+        this.passwordModalOpen = false;
+        this.passwordSuccess = 'Password changed. You were signed out on your other devices.';
       },
       error: (err: HttpErrorResponse) => {
         this.passwordLoading = false;

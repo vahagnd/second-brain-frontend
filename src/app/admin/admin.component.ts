@@ -240,11 +240,11 @@ export class AdminComponent implements OnInit {
   logout(): void {
     this.api.logout().subscribe({
       complete: () => {
-        this.tokenService.clearTokens();
+        this.tokenService.clearToken();
         this.router.navigate(['/login']);
       },
       error: () => {
-        this.tokenService.clearTokens();
+        this.tokenService.clearToken();
         this.router.navigate(['/login']);
       }
     });

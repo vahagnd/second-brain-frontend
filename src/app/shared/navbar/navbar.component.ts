@@ -2,6 +2,7 @@ import { Component, Input, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TokenService } from '../../auth/token.service';
+import { CurrentUserService } from '../../core/current-user.service';
 import { ApiService } from '../../core/api.service';
 import { environment } from '../../../environments/environment';
 
@@ -33,11 +34,12 @@ export class NavbarComponent implements OnInit {
   constructor(
     private tokenService: TokenService,
     private apiService: ApiService,
+    private currentUser: CurrentUserService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.apiService.getMe().subscribe({
+    this.currentUser.load().subscribe({
       next: (user) => {
         this.username = user.username;
         this.role = user.role;
@@ -94,11 +96,11 @@ export class NavbarComponent implements OnInit {
   logout(): void {
     this.apiService.logout().subscribe({
       complete: () => {
-        this.tokenService.clearTokens();
+        this.tokenService.clearToken();
         this.router.navigate(['/login']);
       },
       error: () => {
-        this.tokenService.clearTokens();
+        this.tokenService.clearToken();
         this.router.navigate(['/login']);
       }
     });
