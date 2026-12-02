@@ -5,7 +5,6 @@ import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { TokenService } from '../token.service';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
-import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -15,7 +14,6 @@ import { environment } from '../../../environments/environment';
   styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
-  readonly appVersion = environment.appVersion;
   mode: 'login' | 'signup' = 'login';
   username = '';
   password = '';
