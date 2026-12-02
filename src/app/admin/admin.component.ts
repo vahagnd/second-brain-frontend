@@ -1,16 +1,16 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import {
   ApiService,
   UserResponse,
   AdminCreateUserRequest,
   FeedbackItem
 } from '../core/api.service';
-import { TokenService } from '../auth/token.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
+import { DialogComponent } from '../shared/dialog/dialog.component';
+import { ConfirmDialogComponent } from '../shared/dialog/confirm-dialog.component';
 
 interface EditUsernameState {
   userId: number;
@@ -21,15 +21,21 @@ interface EditUsernameState {
 
 interface EditPasswordState {
   userId: number;
+  username: string;
   value: string;
   error: string;
   loading: boolean;
 }
 
+/** What the delete confirmation dialog is about to delete. */
+type PendingDelete =
+  | { kind: 'user'; user: UserResponse }
+  | { kind: 'feedback'; item: FeedbackItem };
+
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent],
+  imports: [DatePipe, FormsModule, NavbarComponent, DialogComponent, ConfirmDialogComponent],
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.css']
 })
@@ -45,7 +51,6 @@ export class AdminComponent implements OnInit {
   feedbackTotal = 0;
   feedbackLoading = false;
   feedbackError = '';
-  deletingFeedbackId: number | null = null;
 
   // Create user form
   createUsername = '';
@@ -59,11 +64,12 @@ export class AdminComponent implements OnInit {
   editUsername: EditUsernameState | null = null;
   editPassword: EditPasswordState | null = null;
 
-  constructor(
-    private api: ApiService,
-    private tokenService: TokenService,
-    private router: Router
-  ) {}
+  // Delete confirmation (users and feedback)
+  pendingDelete: PendingDelete | null = null;
+  deleteBusy = false;
+  deleteError = '';
+
+  constructor(private api: ApiService) {}
 
   ngOnInit(): void {
     this.loadUsers();
@@ -109,21 +115,6 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  deleteFeedback(item: FeedbackItem): void {
-    if (!confirm(`Delete feedback #${item.id}?`)) return;
-    this.deletingFeedbackId = item.id;
-    this.api.adminDeleteFeedback(item.id).subscribe({
-      next: () => {
-        this.deletingFeedbackId = null;
-        this.loadFeedback();
-      },
-      error: () => {
-        this.deletingFeedbackId = null;
-        alert('Failed to delete feedback.');
-      }
-    });
-  }
-
   // ── Create User ────────────────────────────────────────────────────────────
 
   createUser(): void {
@@ -158,13 +149,57 @@ export class AdminComponent implements OnInit {
     });
   }
 
-  // ── Delete User ────────────────────────────────────────────────────────────
+  // ── Delete (user or feedback) ──────────────────────────────────────────
 
-  deleteUser(user: UserResponse): void {
-    if (!confirm(`Delete user "${user.username}"?`)) return;
-    this.api.adminDeleteUser(user.id).subscribe({
-      next: () => this.loadUsers(),
-      error: () => alert('Failed to delete user.')
+  askDeleteUser(user: UserResponse): void {
+    this.pendingDelete = { kind: 'user', user };
+    this.deleteError = '';
+  }
+
+  askDeleteFeedback(item: FeedbackItem): void {
+    this.pendingDelete = { kind: 'feedback', item };
+    this.deleteError = '';
+  }
+
+  /** The username or feedback id shown in the delete dialog. */
+  get pendingDeleteLabel(): string {
+    const pending = this.pendingDelete;
+    if (!pending) return '';
+    return pending.kind === 'user' ? pending.user.username : String(pending.item.id);
+  }
+
+  cancelDelete(): void {
+    if (this.deleteBusy) return;
+    this.pendingDelete = null;
+    this.deleteError = '';
+  }
+
+  confirmDelete(): void {
+    const pending = this.pendingDelete;
+    if (!pending || this.deleteBusy) return;
+    this.deleteBusy = true;
+    this.deleteError = '';
+
+    const request =
+      pending.kind === 'user'
+        ? this.api.adminDeleteUser(pending.user.id)
+        : this.api.adminDeleteFeedback(pending.item.id);
+
+    request.subscribe({
+      next: () => {
+        this.deleteBusy = false;
+        this.pendingDelete = null;
+        if (pending.kind === 'user') {
+          this.loadUsers();
+        } else {
+          this.loadFeedback();
+        }
+      },
+      error: () => {
+        this.deleteBusy = false;
+        this.deleteError =
+          pending.kind === 'user' ? 'Failed to delete user.' : 'Failed to delete feedback.';
+      }
     });
   }
 
@@ -176,6 +211,7 @@ export class AdminComponent implements OnInit {
   }
 
   cancelEditUsername(): void {
+    if (this.editUsername?.loading) return;
     this.editUsername = null;
   }
 
@@ -205,11 +241,12 @@ export class AdminComponent implements OnInit {
   // ── Edit Password ──────────────────────────────────────────────────────────
 
   startEditPassword(user: UserResponse): void {
-    this.editPassword = { userId: user.id, value: '', error: '', loading: false };
+    this.editPassword = { userId: user.id, username: user.username, value: '', error: '', loading: false };
     this.editUsername = null;
   }
 
   cancelEditPassword(): void {
+    if (this.editPassword?.loading) return;
     this.editPassword = null;
   }
 
@@ -227,25 +264,6 @@ export class AdminComponent implements OnInit {
       error: () => {
         state.loading = false;
         state.error = 'Failed to update password.';
-      }
-    });
-  }
-
-  // ── Navigation ─────────────────────────────────────────────────────────────
-
-  goToNotes(): void {
-    this.router.navigate(['/notes']);
-  }
-
-  logout(): void {
-    this.api.logout().subscribe({
-      complete: () => {
-        this.tokenService.clearToken();
-        this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.tokenService.clearToken();
-        this.router.navigate(['/login']);
       }
     });
   }

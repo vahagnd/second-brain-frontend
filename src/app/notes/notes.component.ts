@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
   ApiService,
   NoteItem,
@@ -11,14 +11,39 @@ import {
 import { CurrentUserService } from '../core/current-user.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
+import { DialogComponent } from '../shared/dialog/dialog.component';
+import { ConfirmDialogComponent } from '../shared/dialog/confirm-dialog.component';
 
-type SortColumn = 'id' | 'content' | 'created_at' | 'updated_at';
-type SortOrder = 'asc' | 'desc' | 'none';
+type SortKey = 'newest' | 'oldest' | 'updated' | 'content-asc' | 'content-desc';
+
+interface SortOption {
+  key: SortKey;
+  label: string;
+  sortBy: NonNullable<NotesQueryParams['sort_by']>;
+  orderBy: NonNullable<NotesQueryParams['order_by']>;
+}
+
+/** The "Sort by" choices. The first one matches the backend default (id desc). */
+export const SORT_OPTIONS: SortOption[] = [
+  { key: 'newest', label: 'Newest first', sortBy: 'id', orderBy: 'desc' },
+  { key: 'oldest', label: 'Oldest first', sortBy: 'id', orderBy: 'asc' },
+  { key: 'updated', label: 'Recently updated', sortBy: 'updated_at', orderBy: 'desc' },
+  { key: 'content-asc', label: 'Content A–Z', sortBy: 'content', orderBy: 'asc' },
+  { key: 'content-desc', label: 'Content Z–A', sortBy: 'content', orderBy: 'desc' }
+];
 
 @Component({
   selector: 'app-notes',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    NavbarComponent,
+    DialogComponent,
+    ConfirmDialogComponent
+  ],
   templateUrl: './notes.component.html',
   styleUrls: ['./notes.component.css']
 })
@@ -31,9 +56,11 @@ export class NotesComponent implements OnInit {
   limit = 10;
 
   search = '';
+  /** The search text of the last request, so the count line does not change while typing. */
+  appliedSearch = '';
   searchType: 'like' | 'semantic' = 'like';
-  sortBy: SortColumn = 'id';
-  orderBy: SortOrder = 'desc';
+  sort: SortKey = 'newest';
+  readonly sortOptions = SORT_OPTIONS;
   topK = 5;
 
   newNoteContent = '';
@@ -51,7 +78,10 @@ export class NotesComponent implements OnInit {
   loadError = '';
   loading = false;
 
-  readonly columns: SortColumn[] = ['content', 'id', 'created_at', 'updated_at'];
+  // Delete confirmation (admins)
+  pendingDelete: NoteItem | null = null;
+  deleteBusy = false;
+  deleteError = '';
 
   get pageNumbers(): (number | '...')[] {
     const total = this.pages;
@@ -76,8 +106,7 @@ export class NotesComponent implements OnInit {
 
   constructor(
     private api: ApiService,
-    private currentUser: CurrentUserService,
-    private router: Router
+    private currentUser: CurrentUserService
   ) {}
 
   ngOnInit(): void {
@@ -88,16 +117,8 @@ export class NotesComponent implements OnInit {
     this.loadNotes();
   }
 
-  get isSemanticSearch(): boolean {
-    return this.searchType === 'semantic';
-  }
-
-  get semanticToggle(): boolean {
-    return this.searchType === 'semantic';
-  }
-
-  set semanticToggle(val: boolean) {
-    this.searchType = val ? 'semantic' : 'like';
+  setSearchType(type: 'like' | 'semantic'): void {
+    this.searchType = type;
   }
 
   loadNotes(): void {
@@ -110,17 +131,17 @@ export class NotesComponent implements OnInit {
       limit: this.limit
     };
 
-    if (this.orderBy !== 'none') {
-      params.sort_by = this.sortBy;
-      params.order_by = this.orderBy;
-    }
+    const sort = SORT_OPTIONS.find(option => option.key === this.sort) ?? SORT_OPTIONS[0];
+    params.sort_by = sort.sortBy;
+    params.order_by = sort.orderBy;
 
     if (this.searchType === 'semantic') {
       params.top_k = this.topK;
     }
 
-    if (this.search.trim()) {
-      params.search = this.search.trim();
+    this.appliedSearch = this.search.trim();
+    if (this.appliedSearch) {
+      params.search = this.appliedSearch;
     }
 
     this.api.getNotes(params).subscribe({
@@ -142,30 +163,9 @@ export class NotesComponent implements OnInit {
     this.loadNotes();
   }
 
-  onColumnSort(col: SortColumn): void {
-    if (this.sortBy === col) {
-      if (this.orderBy === 'asc') {
-        this.orderBy = 'desc';
-      } else if (this.orderBy === 'desc') {
-        this.orderBy = 'none';
-      } else {
-        this.orderBy = 'asc';
-      }
-    } else {
-      this.sortBy = col;
-      this.orderBy = 'asc';
-    }
+  onSortChange(): void {
     this.page = 1;
     this.loadNotes();
-  }
-
-  getSortIcon(col: SortColumn): string {
-    if (this.sortBy !== col || this.orderBy === 'none') return '⇅';
-    return this.orderBy === 'asc' ? '↑' : '↓';
-  }
-
-  isSortActive(col: SortColumn): boolean {
-    return this.sortBy === col && this.orderBy !== 'none';
   }
 
   prevPage(): void {
@@ -192,10 +192,6 @@ export class NotesComponent implements OnInit {
   onLimitChange(): void {
     this.page = 1;
     this.loadNotes();
-  }
-
-  openNote(id: number): void {
-    this.router.navigate(['/notes', id]);
   }
 
   openModal(): void {
@@ -260,13 +256,31 @@ export class NotesComponent implements OnInit {
     this.createNote(true);
   }
 
-  deleteNote(event: MouseEvent, id: number): void {
-    event.stopPropagation();
-    if (!confirm('Delete this note?')) return;
-    this.api.deleteNote(id).subscribe({
-      next: () => this.loadNotes(),
-      error: () => alert('Failed to delete note.')
-    });
+  askDelete(note: NoteItem): void {
+    this.pendingDelete = note;
+    this.deleteError = '';
   }
 
+  cancelDelete(): void {
+    if (this.deleteBusy) return;
+    this.pendingDelete = null;
+    this.deleteError = '';
+  }
+
+  confirmDelete(): void {
+    if (!this.pendingDelete || this.deleteBusy) return;
+    this.deleteBusy = true;
+    this.deleteError = '';
+    this.api.deleteNote(this.pendingDelete.id).subscribe({
+      next: () => {
+        this.deleteBusy = false;
+        this.pendingDelete = null;
+        this.loadNotes();
+      },
+      error: () => {
+        this.deleteBusy = false;
+        this.deleteError = 'Failed to delete note.';
+      }
+    });
+  }
 }

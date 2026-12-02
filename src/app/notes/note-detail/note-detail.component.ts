@@ -1,13 +1,14 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { DatePipe } from '@angular/common';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService, NoteItem } from '../../core/api.service';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
+import { ConfirmDialogComponent } from '../../shared/dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-note-detail',
   standalone: true,
-  imports: [CommonModule, NavbarComponent],
+  imports: [DatePipe, RouterLink, NavbarComponent, ConfirmDialogComponent],
   templateUrl: './note-detail.component.html',
   styleUrls: ['./note-detail.component.css']
 })
@@ -17,6 +18,7 @@ export class NoteDetailComponent implements OnInit {
   loadError = '';
   deleteError = '';
   deleting = false;
+  confirmOpen = false;
 
   constructor(
     private route: ActivatedRoute,
@@ -42,14 +44,21 @@ export class NoteDetailComponent implements OnInit {
     });
   }
 
-  goBack(): void {
-    this.router.navigate(['/notes']);
+  askDelete(): void {
+    this.deleteError = '';
+    this.confirmOpen = true;
+  }
+
+  cancelDelete(): void {
+    if (this.deleting) return;
+    this.confirmOpen = false;
+    this.deleteError = '';
   }
 
   deleteNote(): void {
-    if (!this.note) return;
-    if (!confirm('Delete this note?')) return;
+    if (!this.note || this.deleting) return;
     this.deleting = true;
+    this.deleteError = '';
     this.api.deleteNote(this.note.id).subscribe({
       next: () => this.router.navigate(['/notes']),
       error: () => {
@@ -57,12 +66,5 @@ export class NoteDetailComponent implements OnInit {
         this.deleting = false;
       }
     });
-  }
-
-  get breadcrumbs() {
-    return [
-      { label: 'Notes', link: '/notes' },
-      { label: this.note ? `Note #${this.note.id}` : 'Note' }
-    ];
   }
 }

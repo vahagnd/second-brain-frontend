@@ -1,15 +1,15 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ApiService, UserResponse } from '../core/api.service';
 import { CurrentUserService } from '../core/current-user.service';
 import { NavbarComponent } from '../shared/navbar/navbar.component';
+import { DialogComponent } from '../shared/dialog/dialog.component';
 
 @Component({
   selector: 'app-user',
   standalone: true,
-  imports: [CommonModule, FormsModule, NavbarComponent],
+  imports: [FormsModule, NavbarComponent, DialogComponent],
   templateUrl: './user.component.html',
   styleUrls: ['./user.component.css']
 })

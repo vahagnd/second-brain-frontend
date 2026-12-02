@@ -1,108 +1,112 @@
-import { Component, Input, OnInit, HostListener } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { Component, HostListener, OnInit } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { TokenService } from '../../auth/token.service';
 import { CurrentUserService } from '../../core/current-user.service';
 import { ApiService } from '../../core/api.service';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 import { environment } from '../../../environments/environment';
 
-export interface BreadcrumbItem {
-  label: string;
-  link?: string;
-}
+type Section = 'notes' | 'admin' | 'profile';
+type OpenMenu = 'section' | 'account' | null;
 
+const SECTION_LABELS: Record<Section, string> = {
+  notes: 'Notes',
+  admin: 'Administration',
+  profile: 'Profile'
+};
+
+/**
+ * Top bar shown on every signed-in page.
+ *
+ * Left: the home link (always /notes) and a separate section menu (Notes, plus Administration for
+ * admins). Right: the light/dark switch and the account menu (Profile, About with versions, Sign out).
+ */
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [RouterLink, ThemeToggleComponent],
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
 export class NavbarComponent implements OnInit {
-  @Input() breadcrumbs: BreadcrumbItem[] = [];
+  openMenu: OpenMenu = null;
+  aboutOpen = false;
 
-  dropdownOpen = false;
-  infoOpen = false;
-  frontendVersion: string = environment.appVersion;
+  readonly section: Section;
+  readonly frontendVersion: string = environment.appVersion;
   backendVersion: string | null = null;
   versionError = false;
   private versionFetched = false;
 
   username: string | null = null;
-  role: string | null = null;
+  isAdmin = false;
 
   constructor(
     private tokenService: TokenService,
     private apiService: ApiService,
     private currentUser: CurrentUserService,
     private router: Router
-  ) {}
+  ) {
+    this.section = sectionFromUrl(this.router.url);
+  }
 
   ngOnInit(): void {
     this.currentUser.load().subscribe({
-      next: (user) => {
+      next: user => {
         this.username = user.username;
-        this.role = user.role;
+        this.isAdmin = user.role === 'admin';
       }
     });
   }
 
-  get isAdmin(): boolean {
-    return this.role === 'admin';
+  get sectionLabel(): string {
+    return SECTION_LABELS[this.section];
   }
 
-  get currentPageLabel(): string {
-    if (this.breadcrumbs.length === 0) return 'Second Brain';
-    return this.breadcrumbs[this.breadcrumbs.length - 1].label;
-  }
-
-  toggleDropdown(event: MouseEvent): void {
+  toggleMenu(menu: Exclude<OpenMenu, null>, event: MouseEvent): void {
     event.stopPropagation();
-    this.dropdownOpen = !this.dropdownOpen;
+    this.openMenu = this.openMenu === menu ? null : menu;
+    this.aboutOpen = false;
   }
 
-  closeDropdown(): void {
-    this.dropdownOpen = false;
+  closeMenus(): void {
+    this.openMenu = null;
+    this.aboutOpen = false;
   }
 
-  toggleInfo(): void {
-    this.infoOpen = !this.infoOpen;
-    if (this.infoOpen && !this.versionFetched) {
+  toggleAbout(): void {
+    this.aboutOpen = !this.aboutOpen;
+    if (this.aboutOpen && !this.versionFetched) {
       this.versionFetched = true;
       this.apiService.getVersion().subscribe({
-        next: (res) => { this.backendVersion = res.version; },
-        error: () => { this.versionError = true; }
+        next: res => (this.backendVersion = res.version),
+        error: () => (this.versionError = true)
       });
     }
   }
 
   @HostListener('document:click')
   onDocumentClick(): void {
-    this.dropdownOpen = false;
-    this.infoOpen = false;
+    this.closeMenus();
   }
 
-  navigate(path: string): void {
-    this.dropdownOpen = false;
-    this.router.navigate([path]);
-  }
-
-  goToUser(): void {
-    this.dropdownOpen = false;
-    this.infoOpen = false;
-    this.router.navigate(['/user']);
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.closeMenus();
   }
 
   logout(): void {
-    this.apiService.logout().subscribe({
-      complete: () => {
-        this.tokenService.clearToken();
-        this.router.navigate(['/login']);
-      },
-      error: () => {
-        this.tokenService.clearToken();
-        this.router.navigate(['/login']);
-      }
-    });
+    this.closeMenus();
+    const leave = (): void => {
+      this.tokenService.clearToken();
+      this.router.navigate(['/login']);
+    };
+    this.apiService.logout().subscribe({ complete: leave, error: leave });
   }
+}
+
+function sectionFromUrl(url: string): Section {
+  if (url.startsWith('/admin')) return 'admin';
+  if (url.startsWith('/user')) return 'profile';
+  return 'notes';
 }

@@ -1,208 +1,225 @@
-<app-navbar [breadcrumbs]="[{ label: 'Administration' }]"></app-navbar>
+<app-navbar />
 
-<div class="admin-page">
-  <div class="view-toggle" role="group" aria-label="Admin view">
-    <button
-      type="button"
-      class="view-button"
-      [class.view-button--active]="activeView === 'users'"
-      (click)="setView('users')"
-    >
-      Users
-    </button>
-    <button
-      type="button"
-      class="view-button"
-      [class.view-button--active]="activeView === 'feedback'"
-      (click)="setView('feedback')"
-    >
-      Feedback
-    </button>
+<main class="app-main admin">
+  <div class="page-head">
+    <div>
+      <p class="ui-eyebrow">Admin</p>
+      <h1 class="page-title">Administration.</h1>
+      <p class="page-lead">Manage accounts and read what people send through feedback.</p>
+    </div>
+    <div class="ui-seg" role="group" aria-label="Admin view">
+      <button type="button" [attr.aria-pressed]="activeView === 'users'" (click)="setView('users')">Users</button>
+      <button type="button" [attr.aria-pressed]="activeView === 'feedback'" (click)="setView('feedback')">Feedback</button>
+    </div>
   </div>
 
-  <!-- Create User Form -->
-  <section class="create-section" *ngIf="activeView === 'users'">
-    <h2>Create New User</h2>
-    <form class="create-form" (ngSubmit)="createUser()">
-      <div class="form-row">
-        <div class="form-group">
-          <label for="cu-username">Username</label>
-          <input
-            id="cu-username"
-            type="text"
-            [(ngModel)]="createUsername"
-            name="createUsername"
-            placeholder="Username"
-            required
-          />
-        </div>
-        <div class="form-group">
-          <label for="cu-password">Password</label>
-          <input
-            id="cu-password"
-            type="password"
-            [(ngModel)]="createPassword"
-            name="createPassword"
-            placeholder="Password"
-            required
-          />
-        </div>
-        <div class="form-group">
-          <label for="cu-role">Role</label>
-          <select id="cu-role" [(ngModel)]="createRole" name="createRole">
-            <option value="user">user</option>
-            <option value="admin">admin</option>
-          </select>
-        </div>
-        <div class="form-group form-group--action">
-          <label>&nbsp;</label>
-          <button
-            type="submit"
-            class="btn-primary"
-            [disabled]="createLoading || !createUsername || !createPassword"
-          >
-            {{ createLoading ? 'Creating…' : 'Create User' }}
+  @if (activeView === 'users') {
+    <!-- Create user -->
+    <section class="panel" aria-labelledby="create-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="create-title">Create user</h2>
+      </div>
+      <form class="create" (ngSubmit)="createUser()">
+        <div class="create-row">
+          <label class="field">
+            <span class="field-label">Username</span>
+            <input class="input" type="text" name="createUsername" [(ngModel)]="createUsername" placeholder="Username" autocomplete="off" required />
+          </label>
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input class="input" type="password" name="createPassword" [(ngModel)]="createPassword" placeholder="Password" autocomplete="new-password" required />
+          </label>
+          <label class="field create-role">
+            <span class="field-label">Role</span>
+            <span class="select-wrap">
+              <select class="select" name="createRole" [(ngModel)]="createRole">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+              </select>
+            </span>
+          </label>
+          <button type="submit" class="ui-btn ui-btn--primary create-submit" [disabled]="createLoading || !createUsername || !createPassword">
+            {{ createLoading ? 'Creating…' : 'Create user' }}
           </button>
         </div>
-      </div>
-      <div class="error-message" *ngIf="createError">{{ createError }}</div>
-      <div class="success-message" *ngIf="createSuccess">{{ createSuccess }}</div>
-    </form>
-  </section>
+        @if (createError) {
+          <div class="notice notice--error" role="alert">{{ createError }}</div>
+        }
+        @if (createSuccess) {
+          <div class="notice notice--ok" role="status">{{ createSuccess }}</div>
+        }
+      </form>
+    </section>
 
-  <!-- Inline Edit: Username -->
-  <div class="modal-overlay" *ngIf="editUsername" (click)="cancelEditUsername()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Edit Username</h3>
-      <div class="form-group">
-        <label>New Username</label>
-        <input
-          type="text"
-          [(ngModel)]="editUsername.value"
-          placeholder="New username"
-          (keyup.enter)="saveUsername()"
-          (keyup.escape)="cancelEditUsername()"
-        />
+    <!-- Users -->
+    <section class="panel panel--flush" aria-labelledby="users-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="users-title">Users <span class="ui-tag">{{ total }}</span></h2>
       </div>
-      <div class="error-message" *ngIf="editUsername.error">{{ editUsername.error }}</div>
-      <div class="modal-actions">
-        <button class="btn-primary" (click)="saveUsername()" [disabled]="editUsername.loading">
+
+      @if (loadError) {
+        <div class="admin-msg"><div class="notice notice--error" role="alert">{{ loadError }}</div></div>
+      }
+
+      @if (loading) {
+        <p class="state">Loading users…</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table stack-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th class="cell-actions"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of users; track user.id) {
+                <tr>
+                  <td class="num" data-label="ID">{{ user.id }}</td>
+                  <td class="admin-name" data-label="Username">{{ user.username }}</td>
+                  <td data-label="Role"><span class="ui-tag">{{ user.role }}</span></td>
+                  <td class="cell-actions" data-label="Actions">
+                    <div class="actions">
+                      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="startEditUsername(user)">Edit username</button>
+                      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="startEditPassword(user)">Change password</button>
+                      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm is-danger" (click)="askDeleteUser(user)">Delete</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="state">No users found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (activeView === 'feedback') {
+    <section class="panel panel--flush" aria-labelledby="feedback-title">
+      <div class="panel-head">
+        <h2 class="panel-title" id="feedback-title">Feedback <span class="ui-tag">{{ feedbackTotal }}</span></h2>
+      </div>
+
+      @if (feedbackError) {
+        <div class="admin-msg"><div class="notice notice--error" role="alert">{{ feedbackError }}</div></div>
+      }
+
+      @if (feedbackLoading) {
+        <p class="state">Loading feedback…</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="table stack-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Text</th>
+                <th>Created</th>
+                <th>Updated</th>
+                <th class="cell-actions"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of feedbackItems; track item.id) {
+                <tr>
+                  <td class="num" data-label="ID">{{ item.id }}</td>
+                  <td class="num" data-label="User">{{ item.user_id }}</td>
+                  <td class="cell-text" data-label="Text">{{ item.text }}</td>
+                  <td class="num muted" data-label="Created">{{ item.created_at | date: 'short' }}</td>
+                  <td class="num muted" data-label="Updated">{{ item.updated_at | date: 'short' }}</td>
+                  <td class="cell-actions" data-label="Actions">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm is-danger" (click)="askDeleteFeedback(item)">Delete</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="state">No feedback yet.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</main>
+
+<!-- Edit username -->
+<app-dialog
+  [open]="editUsername !== null"
+  title="Edit username"
+  [dismissible]="!editUsername?.loading"
+  (closed)="cancelEditUsername()"
+>
+  @if (editUsername) {
+    <form (ngSubmit)="saveUsername()">
+      <div class="dialog-body">
+        <label class="field">
+          <span class="field-label">New username</span>
+          <input class="input" type="text" name="editUsername" [(ngModel)]="editUsername.value" placeholder="New username" autocomplete="off" autofocus />
+        </label>
+        @if (editUsername.error) {
+          <div class="notice notice--error" role="alert">{{ editUsername.error }}</div>
+        }
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="ui-btn ui-btn--ghost" [disabled]="editUsername.loading" (click)="cancelEditUsername()">Cancel</button>
+        <button type="submit" class="ui-btn ui-btn--primary" [disabled]="editUsername.loading || !editUsername.value.trim()">
           {{ editUsername.loading ? 'Saving…' : 'Save' }}
         </button>
-        <button class="btn-secondary" (click)="cancelEditUsername()">Cancel</button>
       </div>
-    </div>
-  </div>
+    </form>
+  }
+</app-dialog>
 
-  <!-- Inline Edit: Password -->
-  <div class="modal-overlay" *ngIf="editPassword" (click)="cancelEditPassword()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Change Password</h3>
-      <div class="form-group">
-        <label>New Password</label>
-        <input
-          type="password"
-          [(ngModel)]="editPassword.value"
-          placeholder="New password"
-          (keyup.enter)="savePassword()"
-          (keyup.escape)="cancelEditPassword()"
-        />
+<!-- Change password -->
+<app-dialog
+  [open]="editPassword !== null"
+  title="Change password"
+  [dismissible]="!editPassword?.loading"
+  (closed)="cancelEditPassword()"
+>
+  @if (editPassword) {
+    <form (ngSubmit)="savePassword()">
+      <div class="dialog-body">
+        <p>Set a new password for <b>{{ editPassword.username }}</b>. They are signed out everywhere.</p>
+        <label class="field">
+          <span class="field-label">New password</span>
+          <input class="input" type="password" name="editPassword" [(ngModel)]="editPassword.value" placeholder="New password" autocomplete="new-password" autofocus />
+        </label>
+        @if (editPassword.error) {
+          <div class="notice notice--error" role="alert">{{ editPassword.error }}</div>
+        }
       </div>
-      <div class="error-message" *ngIf="editPassword.error">{{ editPassword.error }}</div>
-      <div class="modal-actions">
-        <button class="btn-primary" (click)="savePassword()" [disabled]="editPassword.loading">
+      <div class="dialog-actions">
+        <button type="button" class="ui-btn ui-btn--ghost" [disabled]="editPassword.loading" (click)="cancelEditPassword()">Cancel</button>
+        <button type="submit" class="ui-btn ui-btn--primary" [disabled]="editPassword.loading || !editPassword.value.trim()">
           {{ editPassword.loading ? 'Saving…' : 'Save' }}
         </button>
-        <button class="btn-secondary" (click)="cancelEditPassword()">Cancel</button>
       </div>
-    </div>
-  </div>
+    </form>
+  }
+</app-dialog>
 
-  <!-- Users Table -->
-  <section class="users-section" *ngIf="activeView === 'users'">
-    <div class="section-header">
-      <h2>Users <span class="count-badge">{{ total }}</span></h2>
-    </div>
-
-    <div class="loading-msg" *ngIf="loading">Loading…</div>
-    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
-
-    <div class="table-wrapper" *ngIf="!loading">
-      <table class="users-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Username</th>
-            <th>Role</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let user of users">
-            <td class="td-id">{{ user.id }}</td>
-            <td class="td-username">{{ user.username }}</td>
-            <td>
-              <span class="role-badge" [class.role-admin]="user.role === 'admin'">
-                {{ user.role }}
-              </span>
-            </td>
-            <td class="td-actions">
-              <button class="btn-action" (click)="startEditUsername(user)">Edit Username</button>
-              <button class="btn-action" (click)="startEditPassword(user)">Change Password</button>
-              <button class="btn-action btn-action--danger" (click)="deleteUser(user)">Delete</button>
-            </td>
-          </tr>
-          <tr *ngIf="users.length === 0">
-            <td colspan="4" class="empty-cell">No users found.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- Feedback Table -->
-  <section class="users-section" *ngIf="activeView === 'feedback'">
-    <div class="section-header">
-      <h2>Feedback <span class="count-badge">{{ feedbackTotal }}</span></h2>
-    </div>
-
-    <div class="loading-msg" *ngIf="feedbackLoading">Loading…</div>
-    <div class="error-message" *ngIf="feedbackError">{{ feedbackError }}</div>
-
-    <div class="table-wrapper" *ngIf="!feedbackLoading">
-      <table class="users-table">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>User ID</th>
-            <th>Text</th>
-            <th>Created</th>
-            <th>Updated</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of feedbackItems">
-            <td class="td-id">{{ item.id }}</td>
-            <td class="td-id">{{ item.user_id }}</td>
-            <td class="td-feedback">{{ item.text }}</td>
-            <td class="td-date">{{ item.created_at | date:'short' }}</td>
-            <td class="td-date">{{ item.updated_at | date:'short' }}</td>
-            <td class="td-actions">
-              <button
-                class="btn-action btn-action--danger"
-                (click)="deleteFeedback(item)"
-                [disabled]="deletingFeedbackId === item.id"
-              >
-                {{ deletingFeedbackId === item.id ? 'Deleting…' : 'Delete' }}
-              </button>
-            </td>
-          </tr>
-          <tr *ngIf="feedbackItems.length === 0">
-            <td colspan="6" class="empty-cell">No feedback found.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-</div>
+<!-- Delete user / feedback -->
+<app-confirm-dialog
+  [open]="pendingDelete !== null"
+  [title]="pendingDelete?.kind === 'feedback' ? 'Delete feedback?' : 'Delete user?'"
+  [confirmLabel]="pendingDelete?.kind === 'feedback' ? 'Delete feedback' : 'Delete user'"
+  busyLabel="Deleting…"
+  [danger]="true"
+  [busy]="deleteBusy"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  @if (pendingDelete?.kind === 'feedback') {
+    <p>Feedback <b>#{{ pendingDeleteLabel }}</b> will be deleted. This cannot be undone.</p>
+  } @else {
+    <p>The account <b>{{ pendingDeleteLabel }}</b> will be deleted. This cannot be undone.</p>
+  }
+  @if (deleteError) {
+    <div class="notice notice--error" role="alert">{{ deleteError }}</div>
+  }
+</app-confirm-dialog>

@@ -1,181 +1,232 @@
-<app-navbar [breadcrumbs]="[{ label: 'Notes' }]"></app-navbar>
+<app-navbar />
 
-<div class="notes-page">
-  <!-- Page Header -->
-  <div class="page-header">
-    <button class="btn-primary btn-add-note" (click)="openModal()">+ Add Note</button>
+<main class="app-main">
+  <div class="page-head">
+    <div>
+      <p class="ui-eyebrow">Notes</p>
+      <h1 class="page-title">Your notes.</h1>
+      <p class="page-lead">
+        @if (loading) {
+          Loading…
+        } @else {
+          <b>{{ total }}</b> note{{ total !== 1 ? 's' : '' }}{{ appliedSearch ? ' match your search' : '' }}.
+        }
+      </p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="openModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      New note
+    </button>
   </div>
 
-  <!-- Search & Filters -->
-  <section class="controls">
-    <div class="search-row">
-      <input
-        class="search-input"
-        type="text"
-        [(ngModel)]="search"
-        placeholder="Search notes…"
-        (keyup.enter)="onSearch()"
-      />
-      <label class="toggle-label">
-        <input
-          type="checkbox"
-          class="toggle-input"
-          [(ngModel)]="semanticToggle"
-        />
-        <span class="toggle-track">
-          <span class="toggle-thumb"></span>
-        </span>
-        <span class="toggle-text">Semantic</span>
+  <!-- Search -->
+  <form class="panel toolbar" role="search" (ngSubmit)="onSearch()">
+    <label class="field toolbar-search">
+      <span class="visually-hidden">Search notes</span>
+      <input class="input" type="search" name="search" [(ngModel)]="search" placeholder="Search notes…" />
+    </label>
+
+    <div class="ui-seg" role="group" aria-label="Search mode">
+      <button type="button" [attr.aria-pressed]="searchType === 'like'" (click)="setSearchType('like')">Keyword</button>
+      <button type="button" [attr.aria-pressed]="searchType === 'semantic'" (click)="setSearchType('semantic')">Semantic</button>
+    </div>
+
+    @if (searchType === 'semantic') {
+      <label class="field toolbar-topk" title="How many of the closest notes to return">
+        <span class="visually-hidden">Number of results</span>
+        <input class="input" type="number" name="topK" [(ngModel)]="topK" min="1" max="100" placeholder="Results" />
       </label>
-      <input
-        *ngIf="searchType === 'semantic'"
-        class="input-number"
-        type="number"
-        [(ngModel)]="topK"
-        min="1"
-        max="100"
-        title="Top K results"
-        placeholder="Top K"
-      />
-      <button class="btn-secondary" (click)="onSearch()">Search</button>
+    }
+
+    <button type="submit" class="ui-btn ui-btn--ghost">Search</button>
+  </form>
+
+  <!-- List -->
+  <section class="panel panel--flush notes" aria-label="Notes">
+    <div class="panel-head">
+      <span class="notes-count mono">{{ total }} result{{ total !== 1 ? 's' : '' }}</span>
+      <label class="sort">
+        <span class="sort-label">Sort by</span>
+        <span class="select-wrap">
+          <select class="select" name="sort" [(ngModel)]="sort" (ngModelChange)="onSortChange()">
+            @for (option of sortOptions; track option.key) {
+              <option [ngValue]="option.key">{{ option.label }}</option>
+            }
+          </select>
+        </span>
+      </label>
     </div>
-  </section>
 
-  <!-- Notes Table -->
-  <section class="notes-list-section">
-    <div class="list-header">
-      <span class="total-count">{{ total }} note{{ total !== 1 ? 's' : '' }}</span>
-    </div>
+    @if (loadError) {
+      <div class="notes-msg"><div class="notice notice--error" role="alert">{{ loadError }}</div></div>
+    }
 
-    <div class="loading-msg" *ngIf="loading">Loading…</div>
-    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
-
-    <div *ngIf="!loading">
-      <table class="notes-table" *ngIf="notes.length > 0">
-        <thead>
-          <tr>
-            <th class="col-id">
-              <button class="sort-btn" [class.active]="isSortActive('id')" (click)="onColumnSort('id')">
-                ID <span class="sort-icon">{{ getSortIcon('id') }}</span>
-              </button>
-            </th>
-            <th class="col-user-id" *ngIf="isAdmin">
-              User ID
-            </th>
-            <th class="col-content">
-              <button class="sort-btn" [class.active]="isSortActive('content')" (click)="onColumnSort('content')">
-                Content <span class="sort-icon">{{ getSortIcon('content') }}</span>
-              </button>
-            </th>
-            <th class="col-date">
-              <button class="sort-btn" [class.active]="isSortActive('created_at')" (click)="onColumnSort('created_at')">
-                Created At <span class="sort-icon">{{ getSortIcon('created_at') }}</span>
-              </button>
-            </th>
-            <th class="col-date">
-              <button class="sort-btn" [class.active]="isSortActive('updated_at')" (click)="onColumnSort('updated_at')">
-                Updated At <span class="sort-icon">{{ getSortIcon('updated_at') }}</span>
-              </button>
-            </th>
-            <th class="col-actions" *ngIf="isAdmin"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let note of notes"
-            class="note-row"
-            (click)="openNote(note.id)"
-          >
-            <td class="col-id">{{ note.id }}</td>
-            <td class="col-user-id" *ngIf="isAdmin">{{ note.user_id }}</td>
-            <td class="col-content">
-              <span class="note-content-cell">{{ note.content }}</span>
-              <span class="note-score-badge" *ngIf="note.score !== undefined">
-                {{ note.score | number:'1.2-2' }}
+    @if (loading) {
+      <p class="state">Loading notes…</p>
+    } @else if (notes.length === 0 && !loadError) {
+      <p class="state">
+        <b>No notes found.</b>
+        {{ appliedSearch ? 'Try other words, or switch the search mode.' : 'Add your first note with “New note”.' }}
+      </p>
+    } @else {
+      <ul class="note-list">
+        @for (note of notes; track note.id) {
+          <li class="note">
+            <a class="note-link" [routerLink]="['/notes', note.id]">
+              <span class="note-text">{{ note.content }}</span>
+            </a>
+            <span class="note-meta">
+              <span>#{{ note.id }}</span>
+              <span>Created {{ note.created_at | date: 'mediumDate' }}</span>
+              @if (note.updated_at !== note.created_at) {
+                <span>Updated {{ note.updated_at | date: 'mediumDate' }}</span>
+              }
+              @if (isAdmin) {
+                <span>User {{ note.user_id }}</span>
+              }
+            </span>
+            @if (note.score !== undefined || isAdmin) {
+              <span class="note-side">
+                @if (note.score !== undefined) {
+                  <span class="ui-pill ui-pill--info" title="How close this note is to your search">
+                    {{ note.score | number: '1.2-2' }} match
+                  </span>
+                }
+                @if (isAdmin) {
+                  <button
+                    type="button"
+                    class="ui-iconbtn is-danger note-delete"
+                    [attr.aria-label]="'Delete note #' + note.id"
+                    title="Delete note"
+                    (click)="askDelete(note)"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                    </svg>
+                  </button>
+                }
               </span>
-            </td>
-            <td class="col-date">{{ note.created_at | date:'medium' }}</td>
-            <td class="col-date">{{ note.updated_at | date:'medium' }}</td>
-            <td class="col-actions" *ngIf="isAdmin">
-              <button class="btn-delete" (click)="deleteNote($event, note.id)" title="Delete note">✕</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <p class="empty-msg" *ngIf="notes.length === 0 && !loading">No notes found.</p>
-    </div>
+            }
+          </li>
+        }
+      </ul>
+    }
 
     <!-- Pagination -->
-    <div class="pagination" *ngIf="pages >= 1 && !loading">
-      <div class="pagination-controls">
-        <label class="label-inline">Per page:</label>
-        <select class="select" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
-          <option [ngValue]="5">5</option>
-          <option [ngValue]="10">10</option>
-          <option [ngValue]="25">25</option>
-          <option [ngValue]="50">50</option>
-        </select>
-      </div>
-      <div class="pagination-nav">
-        <button class="btn-page" (click)="prevPage()" [disabled]="page === 1">← Prev</button>
-        <ng-container *ngFor="let p of pageNumbers">
-          <button
-            *ngIf="p !== '...'"
-            class="btn-page"
-            [class.active]="p === page"
-            (click)="goToPageNum(+p)"
-          >{{ p }}</button>
-          <span *ngIf="p === '...'" class="page-ellipsis">…</span>
-        </ng-container>
-        <button class="btn-page" (click)="nextPage()" [disabled]="page === pages">Next →</button>
-      </div>
-    </div>
-  </section>
-</div>
+    @if (pages >= 1 && !loading && notes.length > 0) {
+      <div class="pager">
+        <label class="sort">
+          <span class="sort-label">Per page</span>
+          <span class="select-wrap">
+            <select class="select" name="limit" [(ngModel)]="limit" (ngModelChange)="onLimitChange()">
+              <option [ngValue]="5">5</option>
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="25">25</option>
+              <option [ngValue]="50">50</option>
+            </select>
+          </span>
+        </label>
 
-<!-- Add Note Modal -->
-<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
-  <div class="modal" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2 class="modal-title">New Note</h2>
-      <button class="modal-close" (click)="closeModal()" title="Close">✕</button>
-    </div>
-    <div class="modal-body">
+        <nav class="pager-nav" aria-label="Pages">
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="prevPage()" [disabled]="page === 1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            Prev
+          </button>
+          <span class="pager-pages">
+            @for (p of pageNumbers; track $index) {
+              @if (p === '...') {
+                <span class="pager-gap" aria-hidden="true">…</span>
+              } @else {
+                <button
+                  type="button"
+                  class="pager-num"
+                  [class.is-current]="p === page"
+                  [attr.aria-current]="p === page ? 'page' : null"
+                  (click)="goToPageNum(+p)"
+                >{{ p }}</button>
+              }
+            }
+          </span>
+          <span class="pager-compact mono">{{ page }} / {{ pages }}</span>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="nextPage()" [disabled]="page === pages">
+            Next
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+        </nav>
+      </div>
+    }
+  </section>
+</main>
+
+<!-- New note -->
+<app-dialog [open]="showModal" title="New note" [dismissible]="!createLoading" (closed)="closeModal()">
+  <div class="dialog-body">
+    <label class="field">
+      <span class="visually-hidden">Note text</span>
       <textarea
-        class="note-textarea"
+        class="textarea"
+        name="newNoteContent"
         [(ngModel)]="newNoteContent"
         placeholder="Write your note here…"
-        rows="5"
-        [disabled]="showConflict"
+        rows="6"
+        autofocus
+        [disabled]="showConflict || createLoading"
       ></textarea>
-      <div class="error-message" *ngIf="createError">{{ createError }}</div>
+    </label>
 
-      <!-- 409 Conflict: Similar Notes -->
-      <div class="conflict-box" *ngIf="showConflict">
-        <p class="conflict-message">{{ conflictMessage }}</p>
-        <p class="conflict-hint">Similar notes found:</p>
-        <ul class="similar-notes-list">
-          <li *ngFor="let note of similarNotes" class="similar-note-item">
-            <span class="note-content">{{ note.content }}</span>
-            <span class="note-score">Score: {{ note.score | number:'1.2-2' }}</span>
-          </li>
+    @if (createError) {
+      <div class="notice notice--error" role="alert">{{ createError }}</div>
+    }
+
+    @if (showConflict) {
+      <div class="conflict">
+        <div class="notice" role="status">{{ conflictMessage }}</div>
+        <p class="conflict-hint">Similar notes you already have:</p>
+        <ul class="conflict-list">
+          @for (note of similarNotes; track note.id) {
+            <li>
+              <span class="conflict-text">{{ note.content }}</span>
+              <span class="ui-pill ui-pill--info">{{ note.score | number: '1.2-2' }} match</span>
+            </li>
+          }
         </ul>
-        <div class="conflict-actions">
-          <button class="btn-primary" (click)="confirmCreate()">Create Anyway</button>
-          <button class="btn-secondary" (click)="cancelConflict()">Cancel</button>
-        </div>
       </div>
-    </div>
-    <div class="modal-actions" *ngIf="!showConflict">
-      <button
-        class="btn-primary"
-        (click)="createNote()"
-        [disabled]="createLoading || !newNoteContent.trim()"
-      >
-        {{ createLoading ? 'Saving…' : 'Add' }}
-      </button>
-      <button class="btn-secondary" (click)="closeModal()">Cancel</button>
-    </div>
+    }
   </div>
-</div>
+
+  <div class="dialog-actions">
+    @if (showConflict) {
+      <button type="button" class="ui-btn ui-btn--ghost" [disabled]="createLoading" (click)="cancelConflict()">Cancel</button>
+      <button type="button" class="ui-btn ui-btn--primary" [disabled]="createLoading" (click)="confirmCreate()">
+        {{ createLoading ? 'Saving…' : 'Create anyway' }}
+      </button>
+    } @else {
+      <button type="button" class="ui-btn ui-btn--ghost" [disabled]="createLoading" (click)="closeModal()">Cancel</button>
+      <button
+        type="button"
+        class="ui-btn ui-btn--primary"
+        [disabled]="createLoading || !newNoteContent.trim()"
+        (click)="createNote()"
+      >
+        {{ createLoading ? 'Saving…' : 'Add note' }}
+      </button>
+    }
+  </div>
+</app-dialog>
+
+<!-- Delete (admins) -->
+<app-confirm-dialog
+  [open]="pendingDelete !== null"
+  title="Delete note?"
+  confirmLabel="Delete note"
+  busyLabel="Deleting…"
+  [danger]="true"
+  [busy]="deleteBusy"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  <p>Note <b>#{{ pendingDelete?.id }}</b> will be deleted for good. This cannot be undone.</p>
+  @if (deleteError) {
+    <div class="notice notice--error" role="alert">{{ deleteError }}</div>
+  }
+</app-confirm-dialog>
