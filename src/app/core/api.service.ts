@@ -17,12 +17,7 @@ export interface SignupRequest {
 
 export interface TokenResponse {
   access_token: string;
-  refresh_token: string;
   token_type: string;
-}
-
-export interface RefreshRequest {
-  refresh_token: string;
 }
 
 export interface LogoutResponse {
@@ -158,10 +153,6 @@ export class ApiService {
 
   login(body: LoginRequest): Observable<TokenResponse> {
     return this.http.post<TokenResponse>(`${this.base}/auth/login`, body);
-  }
-
-  refresh(body: RefreshRequest): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${this.base}/auth/refresh`, body);
   }
 
   logout(): Observable<LogoutResponse> {

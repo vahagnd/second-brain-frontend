@@ -6,23 +6,25 @@
 src/app/
   auth/
     login/
-      login.component.ts
-      login.component.html
-      login.component.css
+      login.component.ts|html|css
     auth.guard.ts
     token.service.ts
   notes/
-    notes.component.ts
-    notes.component.html
-    notes.component.css
+    notes.component.ts|html|css
+    note-detail/
+      note-detail.component.ts|html|css
+  user/
+    user.component.ts|html|css
   admin/
-    admin.component.ts
-    admin.component.html
-    admin.component.css
+    admin.component.ts|html|css
     admin.guard.ts
+  shared/
+    navbar/
+      navbar.component.ts|html|css
   core/
     api.service.ts
     auth.interceptor.ts
+    current-user.service.ts
   app.routes.ts
   app.component.ts
 ```
@@ -33,55 +35,70 @@ src/app/
 
 | Path | Component | Guard |
 |------|-----------|-------|
-| `/login` | `LoginComponent` | redirect to `/notes` if authenticated |
+| `/login` | `LoginComponent` | redirect to `/notes` if a token is stored |
 | `/notes` | `NotesComponent` | `AuthGuard` |
+| `/notes/:id` | `NoteDetailComponent` | `AuthGuard` |
+| `/user` | `UserComponent` | `AuthGuard` |
 | `/admin` | `AdminComponent` | `AuthGuard` + `AdminGuard` |
 | `**` | redirect to `/notes` | — |
 
 ---
 
-## TokenService
+## Authentication
 
-Stores and retrieves tokens from `localStorage`.
+The backend issues one opaque token per login (`POST /auth/login` → `{access_token, token_type}`), valid
+for 30 days. There is no refresh token. The token is never parsed: role and username come from
+`GET /users/me`.
+
+### TokenService
+
+Stores the token in `localStorage` under `access_token`.
 
 ```ts
-getAccessToken(): string | null
-getRefreshToken(): string | null
-setTokens(access: string, refresh: string): void
-clearTokens(): void
-getRole(): string | null  // decoded from JWT payload
-isAuthenticated(): boolean
+getToken(): string | null
+setToken(token: string): void
+clearToken(): void       // also removes the legacy `refresh_token` key
+isAuthenticated(): boolean  // true when a token is stored; the backend decides if it is valid
 ```
 
-Decode role from JWT payload — do not call the API for this.
+### CurrentUserService
 
----
+Caches `GET /users/me` for the current token.
 
-## AuthInterceptor
+```ts
+load(): Observable<UserResponse>  // fetched once per token; a new login or logout fetches again
+set(user: UserResponse): void     // replace the cached user after a username change
+```
 
-- Attaches `Authorization: Bearer <access_token>` to every outgoing request
-- On 401 response:
-  1. Call `POST /auth/refresh` with the current refresh token
-  2. Store new token pair
-  3. Retry the original request
-  4. If refresh also fails → call `TokenService.clearTokens()` → redirect to `/login`
-- Do not intercept the login or refresh requests themselves
+A failed load is not cached.
 
----
+### AuthInterceptor
 
-## AuthGuard
+- Attaches `Authorization: Bearer <token>` to every request except `/auth/login` and `/auth/signup`
+- On a 401: if a token is still stored, call `TokenService.clearToken()` and redirect to `/login`. Only
+  the first 401 redirects. The error is rethrown and nothing is re-sent.
+- Login, signup and `PATCH /users/me/password` handle their own 401s (wrong credentials, or the wrong
+  current password); those do not end the session.
+
+### AuthGuard
 
 - If `TokenService.isAuthenticated()` is false → redirect to `/login`
 
-## AdminGuard
+### AdminGuard
 
-- If `TokenService.getRole()` is not `"admin"` → redirect to `/notes`
+- Loads the user through `CurrentUserService`; if `role` is not `"admin"` (or loading fails) → redirect to
+  `/notes`
+
+### Logout
+
+- `POST /auth/logout` deletes only this session's token on the backend; the token is cleared locally
+  even if the call fails, then redirect to `/login`
 
 ---
 
 ## ApiService
 
-Typed wrapper for all endpoints from [docs/analytics/API_ANALYTICS.md](docs/analytics/API_ANALYTICS.md). All methods return `Observable`.
+Typed wrapper for all endpoints from [API.md](API.md). All methods return `Observable`.
 Define interfaces for every request body and response shape.
 
 ---
@@ -95,7 +112,17 @@ Define interfaces for every request body and response shape.
 - Create note: textarea + submit button, inline on the same page
 - On `POST /notes` 409 response: show the `similar_notes` list with scores before allowing resubmit
 - Display `score` field on note items when search type is `semantic`
-- Delete button per note item
+- The user id column and the delete button are shown only to admins (role from `CurrentUserService`)
+
+---
+
+## User Page Behavior
+
+- Shows the current user (from `CurrentUserService`) and lets them change their username, change their
+  password and send feedback
+- Change password (`PATCH /users/me/password`): on success the user stays signed in, the modal closes and
+  the page shows "Password changed. You were signed out on your other devices." (the backend keeps this
+  session's token and deletes all others). On 401 it shows "Current password is incorrect."
 
 ---
 
@@ -105,3 +132,5 @@ Define interfaces for every request body and response shape.
 - Actions per row: edit username, change password, delete
 - Form to create a new user: username, password, role select
 - Do not navigate away for these actions — handle inline with modals or inline forms
+- Changing a user's password deletes all of that user's tokens; when admins change their own password
+  here, their next request gets a 401 and they are sent to `/login`

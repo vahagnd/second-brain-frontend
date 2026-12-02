@@ -1,62 +1,33 @@
 import { Injectable } from '@angular/core';
 
+/**
+ * Stores the auth token from POST /auth/login in localStorage.
+ *
+ * The token is opaque: it is sent as is and never parsed. Whether it is still valid is decided by
+ * the backend (a 401 ends the session, see the interceptor). Role and username come from
+ * GET /users/me via CurrentUserService.
+ */
 @Injectable({ providedIn: 'root' })
 export class TokenService {
-  private readonly ACCESS_KEY = 'access_token';
-  private readonly REFRESH_KEY = 'refresh_token';
+  private readonly TOKEN_KEY = 'access_token';
+  /** Left behind by the old JWT + refresh token flow; removed whenever the token is cleared. */
+  private readonly LEGACY_REFRESH_KEY = 'refresh_token';
 
-  getAccessToken(): string | null {
-    return localStorage.getItem(this.ACCESS_KEY);
+  getToken(): string | null {
+    return localStorage.getItem(this.TOKEN_KEY);
   }
 
-  getRefreshToken(): string | null {
-    return localStorage.getItem(this.REFRESH_KEY);
+  setToken(token: string): void {
+    localStorage.setItem(this.TOKEN_KEY, token);
   }
 
-  setTokens(access: string, refresh: string): void {
-    localStorage.setItem(this.ACCESS_KEY, access);
-    localStorage.setItem(this.REFRESH_KEY, refresh);
+  clearToken(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
+    localStorage.removeItem(this.LEGACY_REFRESH_KEY);
   }
 
-  clearTokens(): void {
-    localStorage.removeItem(this.ACCESS_KEY);
-    localStorage.removeItem(this.REFRESH_KEY);
-  }
-
-  private decodePayload(): Record<string, unknown> | null {
-    const token = this.getAccessToken();
-    if (!token) return null;
-    try {
-      const payload = token.split('.')[1];
-      return JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-    } catch {
-      return null;
-    }
-  }
-
-  getRole(): string | null {
-    const decoded = this.decodePayload();
-    if (!decoded) return null;
-    return (decoded['role'] as string) ?? (decoded['sub_role'] as string) ?? null;
-  }
-
-  getUsername(): string | null {
-    const decoded = this.decodePayload();
-    if (!decoded) return null;
-    return (decoded['sub'] as string) ?? (decoded['username'] as string) ?? null;
-  }
-
+  /** True when a token is stored. The backend may still reject it. */
   isAuthenticated(): boolean {
-    const token = this.getAccessToken();
-    if (!token) return false;
-    try {
-      const payload = token.split('.')[1];
-      const decoded = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
-      const exp: number = decoded['exp'];
-      if (!exp) return true;
-      return Date.now() < exp * 1000;
-    } catch {
-      return false;
-    }
+    return !!this.getToken();
   }
 }
