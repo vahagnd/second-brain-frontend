@@ -47,6 +47,6 @@ adds it is the one that gets tagged.
 
 ## Skills to use
 
-- `angular-frontend-style`: the house style this repo follows. Read it before adding or reviewing code.
+- `indigo-product-style`: the house style this repo follows. Read it before adding or reviewing code.
 - `github-issues`: the issue → branch → commit → PR workflow and board fields. Follow it for any change;
   in this repo branch from and open PRs against `develop`.

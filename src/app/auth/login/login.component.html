@@ -1,66 +1,77 @@
-<div class="login-wrapper">
-  <div class="login-card">
-    <h1 class="login-title">Second Brain</h1>
-    <p class="login-subtitle">
-      {{ mode === 'login' ? 'Sign in to your account' : 'Create a username and password account' }}
-    </p>
+<main class="login">
+  <div class="ui-hero-dots" aria-hidden="true"></div>
+  <div class="login-glow ui-glow" aria-hidden="true"></div>
 
-    <div class="mode-toggle" role="group" aria-label="Authentication mode">
-      <button
-        type="button"
-        [class.mode-button--active]="mode === 'login'"
-        class="mode-button"
-        (click)="setMode('login')"
-      >
-        Sign In
-      </button>
-      <button
-        type="button"
-        [class.mode-button--active]="mode === 'signup'"
-        class="mode-button"
-        (click)="setMode('signup')"
-      >
-        Sign Up
-      </button>
-    </div>
-
-    <form class="login-form" (ngSubmit)="onSubmit()">
-      <div class="form-group">
-        <label for="username">Username</label>
-        <input
-          id="username"
-          type="text"
-          [(ngModel)]="username"
-          name="username"
-          placeholder="Enter username"
-          autocomplete="username"
-          required
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          [(ngModel)]="password"
-          name="password"
-          placeholder="Enter password"
-          [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
-          required
-        />
-      </div>
-
-      <div class="error-message" *ngIf="error">{{ error }}</div>
-      <div class="success-message" *ngIf="success">{{ success }}</div>
-
-      <button type="submit" class="btn-primary" [disabled]="loading">
-        {{
-          loading
-            ? (mode === 'login' ? 'Signing in…' : 'Creating…')
-            : (mode === 'login' ? 'Sign In' : 'Create Account')
-        }}
-      </button>
-    </form>
+  <div class="login-theme">
+    <app-theme-toggle />
   </div>
-</div>
+
+  <div class="login-inner">
+    <div class="login-card">
+      <span class="ui-brand-mark login-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M6.5 7.5 17 6 9 17.5 18 16.5M6.5 7.5 9 17.5M17 6 18 16.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-opacity=".78" />
+          <g fill="currentColor">
+            <circle cx="6.5" cy="7.5" r="2.6" />
+            <circle cx="17" cy="6" r="2.2" />
+            <circle cx="9" cy="17.5" r="2.2" />
+            <circle cx="18" cy="16.5" r="2.6" />
+          </g>
+        </svg>
+      </span>
+
+      <h1 class="login-title">Second Brain.</h1>
+      <p class="login-lead">
+        {{ mode === 'login' ? 'Sign in to your notes.' : 'Create an account with a username and password.' }}
+      </p>
+
+      <div class="ui-seg login-seg" role="group" aria-label="Sign in or sign up">
+        <button type="button" [attr.aria-pressed]="mode === 'login'" (click)="setMode('login')">Sign in</button>
+        <button type="button" [attr.aria-pressed]="mode === 'signup'" (click)="setMode('signup')">Sign up</button>
+      </div>
+
+      <form class="login-form" (ngSubmit)="onSubmit()">
+        <label class="field">
+          <span class="field-label">Username</span>
+          <input
+            class="input"
+            type="text"
+            [(ngModel)]="username"
+            name="username"
+            placeholder="Enter username"
+            autocomplete="username"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input
+            class="input"
+            type="password"
+            [(ngModel)]="password"
+            name="password"
+            placeholder="Enter password"
+            [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
+            required
+          />
+        </label>
+
+        @if (error) {
+          <div class="notice notice--error" role="alert">{{ error }}</div>
+        }
+        @if (success) {
+          <div class="notice notice--ok" role="status">{{ success }}</div>
+        }
+
+        <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg ui-btn--block" [disabled]="loading">
+          {{
+            loading
+              ? (mode === 'login' ? 'Signing in…' : 'Creating…')
+              : (mode === 'login' ? 'Sign in' : 'Create account')
+          }}
+        </button>
+      </form>
+    </div>
+  </div>
+</main>

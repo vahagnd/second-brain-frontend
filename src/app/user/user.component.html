@@ -1,159 +1,104 @@
-<app-navbar [breadcrumbs]="[{ label: 'User' }]"></app-navbar>
-
-<div class="user-page">
-  <section class="profile-section">
-    <div class="section-header">
-      <h2>Profile</h2>
-    </div>
-
-    <div class="loading-msg" *ngIf="loading">Loading…</div>
-    <div class="error-message" *ngIf="loadError">{{ loadError }}</div>
-
-    <div class="profile-summary" *ngIf="user && !loading">
-      <div>
-        <span class="summary-label">Username</span>
-        <strong>{{ user.username }}</strong>
-      </div>
-      <div>
-        <span class="summary-label">Role</span>
-        <strong>{{ user.role }}</strong>
-      </div>
-    </div>
-
-    <div class="profile-actions" *ngIf="user && !loading">
-      <button type="button" class="btn-small" (click)="openUsernameModal()">
-        Edit Username
-      </button>
-      <button type="button" class="btn-small" (click)="openPasswordModal()">
-        Change Password
-      </button>
-    </div>
-
-    <div class="success-message" *ngIf="usernameSuccess">{{ usernameSuccess }}</div>
-    <div class="success-message" *ngIf="passwordSuccess">{{ passwordSuccess }}</div>
-  </section>
-
-  <div class="modal-overlay" *ngIf="usernameModalOpen" (click)="cancelUsernameChange()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Edit Username</h3>
-      <form class="stack-form" (ngSubmit)="saveUsername()">
-        <div class="form-group">
-          <label for="username-modal">New Username</label>
-          <input
-            id="username-modal"
-            type="text"
-            name="username"
-            [(ngModel)]="usernameValue"
-            autocomplete="username"
-            (keyup.escape)="cancelUsernameChange()"
-            required
-          />
-        </div>
-
-        <div class="error-message" *ngIf="usernameError">{{ usernameError }}</div>
-
-        <div class="modal-actions">
-          <button
-            type="submit"
-            class="btn-primary"
-            [disabled]="usernameLoading || !usernameValue.trim()"
-          >
-            {{ usernameLoading ? 'Saving…' : 'Confirm' }}
-          </button>
-          <button
-            type="button"
-            class="btn-secondary"
-            (click)="cancelUsernameChange()"
-            [disabled]="usernameLoading"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
+<div class="app-main settings">
+  <div class="page-head">
+    <div>
+      <p class="ui-eyebrow">Settings</p>
+      <h1 class="page-title">Profile.</h1>
+      <p class="page-lead">Your sign-in details, and a direct line to the people who run Second Brain.</p>
     </div>
   </div>
 
-  <div class="modal-overlay" *ngIf="passwordModalOpen" (click)="cancelPasswordChange()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <h3>Change Password</h3>
-      <form class="stack-form" (ngSubmit)="changePassword()">
-        <div class="form-group">
-          <label for="current-password-modal">Current Password</label>
-          <input
-            id="current-password-modal"
-            type="password"
-            name="currentPassword"
-            [(ngModel)]="currentPassword"
-            autocomplete="current-password"
-            (keyup.escape)="cancelPasswordChange()"
-            required
-          />
+  @if (loading) {
+    <p class="state">Loading…</p>
+  }
+  @if (loadError) {
+    <div class="notice notice--error" role="alert">{{ loadError }}</div>
+  }
+
+  @if (user && !loading) {
+    <!-- Account -->
+    <section class="setting" aria-labelledby="account-title">
+      <div class="setting-about">
+        <h2 class="setting-title" id="account-title">Account</h2>
+        <p class="setting-text">The name you sign in with. Your role is set by an administrator.</p>
+      </div>
+      <form class="panel setting-body" (ngSubmit)="saveUsername()">
+        <label class="field">
+          <span class="field-label">Username</span>
+          <input class="input" type="text" name="username" [(ngModel)]="usernameValue" autocomplete="username" required />
+        </label>
+        <div class="setting-role">
+          <span class="field-label">Role</span>
+          <span class="ui-tag">{{ user.role }}</span>
         </div>
-
-        <div class="form-group">
-          <label for="new-password-modal">New Password</label>
-          <input
-            id="new-password-modal"
-            type="password"
-            name="newPassword"
-            [(ngModel)]="newPassword"
-            autocomplete="new-password"
-            (keyup.escape)="cancelPasswordChange()"
-            required
-          />
-        </div>
-
-        <div class="error-message" *ngIf="passwordError">{{ passwordError }}</div>
-
-        <div class="modal-actions">
-          <button
-            type="submit"
-            class="btn-primary"
-            [disabled]="passwordLoading || !currentPassword || !newPassword"
-          >
-            {{ passwordLoading ? 'Changing…' : 'Confirm' }}
-          </button>
-          <button
-            type="button"
-            class="btn-secondary"
-            (click)="cancelPasswordChange()"
-            [disabled]="passwordLoading"
-          >
-            Cancel
+        @if (usernameError) {
+          <div class="notice notice--error" role="alert">{{ usernameError }}</div>
+        }
+        @if (usernameSuccess) {
+          <div class="notice notice--ok" role="status">{{ usernameSuccess }}</div>
+        }
+        <div class="setting-actions">
+          @if (usernameChanged) {
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" [disabled]="usernameLoading" (click)="resetUsername()">Cancel</button>
+          }
+          <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="usernameLoading || !usernameChanged">
+            {{ usernameLoading ? 'Saving…' : 'Save username' }}
           </button>
         </div>
       </form>
-    </div>
-  </div>
+    </section>
 
-  <section class="form-section">
-    <div class="section-header">
-      <h2>Feedback</h2>
-    </div>
-
-    <form class="stack-form" (ngSubmit)="submitFeedback()">
-      <div class="form-group">
-        <label for="feedback">Feedback</label>
-        <textarea
-          id="feedback"
-          name="feedbackText"
-          [(ngModel)]="feedbackText"
-          rows="5"
-          placeholder="Share feedback"
-          required
-        ></textarea>
+    <!-- Password -->
+    <section class="setting" aria-labelledby="password-title">
+      <div class="setting-about">
+        <h2 class="setting-title" id="password-title">Password</h2>
+        <p class="setting-text">You stay signed in here. Every other device is signed out.</p>
       </div>
+      <form class="panel setting-body" (ngSubmit)="changePassword()">
+        <label class="field">
+          <span class="field-label">Current password</span>
+          <input class="input" type="password" name="currentPassword" [(ngModel)]="currentPassword" autocomplete="current-password" required />
+        </label>
+        <label class="field">
+          <span class="field-label">New password</span>
+          <input class="input" type="password" name="newPassword" [(ngModel)]="newPassword" autocomplete="new-password" required />
+        </label>
+        @if (passwordError) {
+          <div class="notice notice--error" role="alert">{{ passwordError }}</div>
+        }
+        @if (passwordSuccess) {
+          <div class="notice notice--ok" role="status">{{ passwordSuccess }}</div>
+        }
+        <div class="setting-actions">
+          <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="passwordLoading || !currentPassword || !newPassword">
+            {{ passwordLoading ? 'Changing…' : 'Change password' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
 
-      <div class="error-message" *ngIf="feedbackError">{{ feedbackError }}</div>
-      <div class="success-message" *ngIf="feedbackSuccess">{{ feedbackSuccess }}</div>
-
-      <button
-        type="submit"
-        class="btn-primary"
-        [disabled]="feedbackLoading || !feedbackText.trim()"
-      >
-        {{ feedbackLoading ? 'Submitting…' : 'Submit Feedback' }}
-      </button>
+  <!-- Feedback -->
+  <section class="setting" aria-labelledby="feedback-title">
+    <div class="setting-about">
+      <h2 class="setting-title" id="feedback-title">Feedback</h2>
+      <p class="setting-text">Something broken, missing or confusing? Tell us here.</p>
+    </div>
+    <form class="panel setting-body" (ngSubmit)="submitFeedback()">
+      <label class="field">
+        <span class="visually-hidden">Feedback</span>
+        <textarea class="textarea" name="feedbackText" [(ngModel)]="feedbackText" rows="5" placeholder="Share feedback" required></textarea>
+      </label>
+      @if (feedbackError) {
+        <div class="notice notice--error" role="alert">{{ feedbackError }}</div>
+      }
+      @if (feedbackSuccess) {
+        <div class="notice notice--ok" role="status">{{ feedbackSuccess }}</div>
+      }
+      <div class="setting-actions">
+        <button type="submit" class="ui-btn ui-btn--primary ui-btn--sm" [disabled]="feedbackLoading || !feedbackText.trim()">
+          {{ feedbackLoading ? 'Sending…' : 'Send feedback' }}
+        </button>
+      </div>
     </form>
   </section>
 </div>
