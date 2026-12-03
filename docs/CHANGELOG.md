@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+  - Added a landing page at `/` for visitors who are not signed in (#26)
+    <details>
+    Detailed description: `/` used to redirect to `/notes`; it now serves `src/index.html`, a static product page in the indigo style (`css/landing.css`, `js/pages/landing.js`). It describes writing, semantic search and the duplicate check with real screenshots of the app (made-up notes, light and dark versions in `src/assets/shots/`, swapped with the theme), answers common questions and links to Create an account (`/login#signup`) and Sign in (`/login`). Visitors with a stored token are sent straight to `/notes` before the page draws, so signed-in users see no change. The sign-in page now opens on Sign up for `/login#signup`, and its brand links back to `/`. nginx caches `jpg`/`webp` images for 7 days like the icons. Unknown paths still redirect to `/notes`. No backend calls; no API changes.
+    </details>
+
   - **Breaking (dev setup):** Rebuilt the frontend without a framework: plain HTML, CSS and JavaScript served by nginx (#26)
     <details>
     Detailed description: the Angular 17 app is removed together with npm (`package.json`, `angular.json`, `tsconfig*`, `src/app`, `src/environments`). Each page is now one HTML file (`login`, `notes`, `user`, `admin`) with one ES-module script in `src/js/pages/`; shared code is in `src/js/` (`api.js` for every backend call and the token, `auth.js` guards, `topbar.js`, `dialog.js`, `theme.js`, `dom.js`). Styles are `src/css/{fonts,tokens,components,app}.css` in the indigo style. There is no build step: the Dockerfile copies `src/` into `nginx:alpine`. `docker-compose.yml` is unchanged.

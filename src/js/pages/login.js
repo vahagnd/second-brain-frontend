@@ -11,7 +11,8 @@ const TEXT = {
   signup: { title: 'Create your account.', lead: 'Pick a username and a password.', submit: 'Create account', busy: 'Creating…' },
 };
 
-let mode = 'signin';
+// /login#signup (the landing page's "Create an account") opens on Sign up.
+let mode = location.hash === '#signup' ? 'signup' : 'signin';
 let busy = false;
 
 const title = el('h1', { class: 'auth-title' });
@@ -38,7 +39,7 @@ const switcher = seg([['signin', 'Sign in'], ['signup', 'Sign up']], mode, (valu
 
 setChildren(document.querySelector('main'),
   el('div', { class: 'auth-card' },
-    el('div', { class: 'ui-brand' }, brandMark(), 'Second Brain'),
+    el('a', { class: 'ui-brand', href: '/' }, brandMark(), 'Second Brain'),
     title, lead, switcher, form),
 );
 document.querySelector('[data-theme-slot]').append(themeButton());
