@@ -59,8 +59,10 @@ export function mountTopbar(user, current) {
   accountButton.addEventListener('click', () => setOpen(menu.hidden));
   const account = el('div', { class: 'account' }, accountButton, menu);
 
+  // composedPath() is taken when the click happens, so a menu row that re-renders itself on click
+  // (Dark mode / Light mode) still counts as inside the menu.
   document.addEventListener('click', (e) => {
-    if (!menu.hidden && !account.contains(e.target)) setOpen(false);
+    if (!menu.hidden && !e.composedPath().includes(account)) setOpen(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) {
