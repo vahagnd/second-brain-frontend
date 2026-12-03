@@ -1,0 +1,157 @@
+/* =========================================================================
+   indigo-product-style — base + the components this app uses.
+   Trimmed copy of the skill's components.css. Requires tokens.css first.
+   App-only pieces (top bar, panes, fields, dialogs, tables) are in app.css.
+   ========================================================================= */
+
+/* ---- Base ---------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--nav-h) + 16px);
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+img, svg, video { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+::selection { background: var(--accent); color: #fff; }
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.ui-skip {
+  position: absolute; left: 12px; top: -60px; z-index: 200;
+  padding: 10px 14px; border-radius: var(--r-btn);
+  background: var(--surface); box-shadow: var(--sh);
+}
+.ui-skip:focus { top: 12px; }
+
+/* ---- Type ---------------------------------------------------------------- */
+h1, h2, h3, h4 { font-family: var(--font-sans); margin: 0; color: var(--text); }
+
+.ui-eyebrow {               /* mono, uppercase, tracked, with an accent dash */
+  display: inline-flex; align-items: center; gap: 10px; margin: 0 0 16px;
+  font: 500 12px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--muted);
+}
+.ui-eyebrow::before { content: ""; width: 18px; height: 1px; background: var(--accent); }
+.ui-eyebrow b { color: var(--accent); font-weight: 600; }
+
+.ui-h3 { font-size: clamp(20px, 2vw, 26px); line-height: 1.25; letter-spacing: -.016em; font-weight: 600; }
+.ui-h4 { font-size: 18px; line-height: 1.3; letter-spacing: -.012em; font-weight: 600; }
+
+.ui-lead  { margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.58; color: var(--muted); text-wrap: pretty; }
+.ui-p     { margin: 0; font-size: 16px; line-height: 1.65; color: var(--muted); }
+.ui-small { font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.ui-lead b, .ui-lead strong, .ui-p b, .ui-p strong { color: var(--text); font-weight: 600; }
+.ui-mono  { font-family: var(--font-mono); }
+.ui-note  { font: 12.5px/1.6 var(--font-mono); color: var(--muted); }   /* fine print under CTAs */
+
+.ui-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); font-weight: 500; }
+.ui-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ui-link svg { width: 14px; height: 14px; transition: transform var(--t-fast) var(--ease); }
+.ui-link:hover svg { transform: translateX(3px); }
+
+:where(.ui-lead, .ui-p, .ui-small, li) code, code.ui-code {
+  font-family: var(--font-mono); font-size: .92em; padding: 1px 5px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--hairline); white-space: nowrap;
+}
+.ui-kbd {                   /* names a UI element inline: "click [Graph]" */
+  display: inline-block; padding: 1px 7px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); font: 500 12.5px/1.6 var(--font-mono); color: var(--text); white-space: nowrap;
+}
+
+/* ---- Buttons ------------------------------------------------------------- */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 0 20px; border-radius: var(--r-btn); border: 1px solid transparent;
+  font: 500 14.5px/1 var(--font-sans); letter-spacing: -.005em; white-space: nowrap;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast), box-shadow var(--t-fast), filter var(--t-fast);
+}
+.ui-btn svg { width: 16px; height: 16px; flex: none; }
+.ui-btn .ui-btn-note { font-weight: 400; opacity: .75; font-size: .9em; }
+
+.ui-btn--primary {
+  background: var(--btn-grad); color: var(--btn-ink); border-color: var(--btn-edge);
+  box-shadow: var(--btn-hi), var(--btn-glow);
+}
+.ui-btn--primary:hover { background: var(--btn-grad-hover); box-shadow: var(--btn-hi), var(--btn-glow-hover); }
+.ui-btn--primary:active { filter: brightness(.96); box-shadow: var(--btn-hi), 0 3px 10px rgba(62,106,225,.2); }
+
+.ui-btn--ghost {            /* frosted glass, accent-tinted ring */
+  background: var(--glass-fill); color: var(--glass-ink); border-color: var(--glass-ring);
+  box-shadow: var(--glass-hi), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.ui-btn--ghost:hover { background: var(--glass-fill-hover); border-color: var(--glass-ring-hover); }
+.ui-btn--ghost:active { box-shadow: var(--glass-hi); }
+.ui-btn--ghost svg:last-child:not(:first-child) { transition: transform var(--t-fast) var(--ease); }
+.ui-btn--ghost:hover svg:last-child:not(:first-child) { transform: translateX(3px); }
+
+.ui-btn--soft { background: var(--surface-2); color: var(--text); }
+.ui-btn--soft:hover { background: var(--border); }
+.ui-btn--sm { min-height: 36px; padding: 0 14px; font-size: 13.5px; border-radius: 8px; }
+.ui-btn--lg { min-height: 50px; padding: 0 26px; font-size: 15.5px; border-radius: 12px; }
+
+.ui-iconbtn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  border: 1px solid var(--glass-ring); background: var(--glass-fill); color: var(--glass-ink);
+  box-shadow: var(--glass-hi), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+.ui-iconbtn:hover { background: var(--glass-fill-hover); border-color: var(--glass-ring-hover); }
+.ui-iconbtn svg { width: 16px; height: 16px; }
+
+/* ---- Pills, tags, announce chip ----------------------------------------- */
+.ui-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-pills--center { justify-content: center; }
+.ui-pill {                  /* mono uppercase status chip with a dot */
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px;
+  border-radius: var(--r-pill); border: 1px solid var(--glass-ring);
+  background: var(--glass-fill); box-shadow: var(--glass-hi), var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  color: var(--muted); font: 500 11.5px/1 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; white-space: nowrap;
+}
+.ui-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--muted-2); flex: none; }
+.ui-pill--ok::before { background: var(--green); }
+.ui-pill--warn::before { background: var(--amber); }
+.ui-pill--info::before { background: var(--accent); }
+.ui-pill--plain::before { display: none; }
+
+.ui-tag {                   /* tiny inline version/status label */
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px;
+  border-radius: var(--r-pill); border: 1px solid var(--border);
+  font: 500 10.5px/1.6 var(--font-mono); letter-spacing: .04em; color: var(--muted); white-space: nowrap;
+}
+.ui-tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--muted-2); }
+.ui-tag--ok::before { background: var(--green); }
+.ui-tag--warn::before { background: var(--amber); }
+
+/* ---- Segmented control -------------------------------------------------- */
+.ui-seg { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.ui-seg button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 9px; font: 500 14px/1 var(--font-sans); color: var(--muted); }
+.ui-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--sh-sm); }
+
+/* ---- Touch --------------------------------------------------------------- */
+@media (pointer: coarse) {
+  .ui-btn--sm, .ui-iconbtn { min-height: 44px; min-width: 44px; }
+  .ui-seg button { min-height: 44px; }
+}
+
+/* ---- Reduced motion ------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
