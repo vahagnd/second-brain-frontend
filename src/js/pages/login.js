@@ -36,7 +36,7 @@ const switcher = seg([['signin', 'Sign in'], ['signup', 'Sign up']], mode, (valu
   render();
 }, 'Sign in or sign up');
 
-const version = el('p', { class: 'ui-note auth-foot' });
+const version = el('p', { class: 'ui-note auth-foot' }, 'Second Brain');
 
 setChildren(document.querySelector('main'),
   el('div', { class: 'auth-card' },

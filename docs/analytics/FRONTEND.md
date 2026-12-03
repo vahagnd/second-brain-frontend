@@ -164,8 +164,9 @@ cleared locally even if the call failed, then `/login`.
 ## Sign-in Page (`/login`)
 
 - One card: brand, title ("Welcome back." / "Create your account."), a **Sign in / Sign up** switch,
-  username, password and a full-width submit button. The light/dark switch sits in the top-right corner;
-  the frontend version is shown under the card.
+  username, password and a full-width submit button. The light/dark switch sits in the top-right corner.
+  Under the card, in both modes: "Second Brain", then " · <frontend version>" once `/version.json` answers
+  (`dev` if it fails or takes over 5 seconds).
 - Sign in: `POST /auth/login`, store the token, go to `/notes`. 401 → "Wrong username or password."
 - Sign up: `POST /auth/signup`, show "Account created. Signing you in…", then sign in as above.
   409 → "That username is already taken." If the account was created but the sign-in failed, the card
@@ -218,7 +219,8 @@ above." / "Nothing matches “…”." A failed load shows the reason and **Try 
 
 - With no note open: the app mark and "Pick a note to read it."
 - A note: eyebrow `Note #id`, **Delete**, the full text (line breaks kept), then Created / Updated / ID
-  (and Owner for admins).
+  and, for admins, Owner as `username (#id)`, e.g. `alice (#3)`. The usernames come from
+  `GET /admin/users`, loaded once per page; if that fails, Owner shows `user 3`.
 - 404 or 403 → "This note does not exist or was deleted."
 - **Delete** asks in a confirm dialog; on success the reader goes back to `/notes` and the list reloads.
   A failure shows inside the dialog.

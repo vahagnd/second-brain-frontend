@@ -129,7 +129,7 @@ export const api = {
 /** This frontend's version, written into /version.json by nginx when the container starts. */
 export async function frontendVersion() {
   try {
-    const res = await fetch('/version.json', { cache: 'no-store' });
+    const res = await fetch('/version.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     const data = await res.json();
     return data.version || 'dev';
   } catch {

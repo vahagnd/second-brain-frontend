@@ -33,6 +33,7 @@ const state = {
   limit: 10,
   openId: null,
 };
+let ownerNames = null; // admins only: Promise<Map<user id, username>>, loaded once per page
 let listSeq = 0; // only the newest list request may render
 let noteSeq = 0; // only the newest note request may render
 
@@ -357,9 +358,9 @@ async function showNote(id) {
   readerPane.scrollTop = 0;
   setChildren(readerPane, el('div', { class: 'reader' }, backLink(), el('p', { class: 'ui-note' }, 'Loading…')));
   try {
-    const note = await api.getNote(id);
+    const [note, names] = await Promise.all([api.getNote(id), isAdmin ? loadOwnerNames() : null]);
     if (seq !== noteSeq) return;
-    renderNote(note);
+    renderNote(note, names);
   } catch (err) {
     if (seq !== noteSeq) return;
     const text = err.status === 404 || err.status === 403
@@ -369,13 +370,31 @@ async function showNote(id) {
   }
 }
 
-function renderNote(note) {
+/** Usernames for the Owner line (GET /admin/users). If it fails, the reader shows "user N" instead. */
+function loadOwnerNames() {
+  if (!ownerNames) {
+    ownerNames = api.listUsers()
+      .then((data) => new Map((data.items ?? []).map((u) => [u.id, u.username])))
+      .catch(() => {
+        ownerNames = null;
+        return new Map();
+      });
+  }
+  return ownerNames;
+}
+
+function ownerLabel(userId, names) {
+  const name = names?.get(userId);
+  return name ? `${name} (#${userId})` : `user ${userId}`;
+}
+
+function renderNote(note, names) {
   const meta = [
     ['Created', formatDateTime(note.created_at)],
     ['Updated', formatDateTime(note.updated_at)],
     ['ID', `#${note.id}`],
   ];
-  if (isAdmin) meta.push(['Owner', `user ${note.user_id}`]);
+  if (isAdmin) meta.push(['Owner', ownerLabel(note.user_id, names)]);
 
   setChildren(readerPane, el('article', { class: 'reader' },
     backLink(),
