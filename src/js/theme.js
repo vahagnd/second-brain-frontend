@@ -48,3 +48,14 @@ export function themeButton() {
   listeners.add(render);
   return button;
 }
+
+/** A "Dark mode" menu row with an on/off switch, for the account menu. */
+export function themeMenuItem() {
+  const item = el('button', { class: 'menu-item', type: 'button', role: 'switch', onclick: toggleTheme },
+    el('span', {}, 'Dark mode'),
+    el('span', { class: 'switch', 'aria-hidden': 'true' }));
+  const render = (theme) => item.setAttribute('aria-checked', String(theme === 'dark'));
+  render(currentTheme());
+  listeners.add(render);
+  return item;
+}

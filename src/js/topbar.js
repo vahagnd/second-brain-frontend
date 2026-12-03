@@ -1,9 +1,9 @@
-// The top bar of every signed-in page: brand, page links, light/dark switch and the account menu.
+// The top bar of every signed-in page: brand, page links and the account menu (with the dark mode switch).
 
 import { api, frontendVersion } from './api.js';
 import { signOut } from './auth.js';
 import { el, icon, brandMark, setChildren } from './dom.js';
-import { themeButton } from './theme.js';
+import { themeMenuItem } from './theme.js';
 
 /**
  * Renders the bar into <header data-topbar>. `current` is 'notes' | 'admin' | 'user'.
@@ -45,6 +45,7 @@ export function mountTopbar(user, current) {
   const menu = el('div', { class: 'menu', id: 'account-menu', hidden: true },
     el('div', { class: 'menu-nav' }, links.map(([key, href, text]) => navLink(key, href, text, 'menu-item'))),
     navLink('user', '/user', 'Profile', 'menu-item'),
+    themeMenuItem(),
     aboutButton,
     aboutBody,
     el('div', { class: 'menu-sep', role: 'separator' }),
@@ -71,7 +72,7 @@ export function mountTopbar(user, current) {
   setChildren(header, el('div', { class: 'topbar-in' },
     el('a', { class: 'ui-brand', href: '/notes' }, brandMark(), 'Second Brain'),
     el('nav', { class: 'topnav', 'aria-label': 'Main' }, links.map(([key, href, text]) => navLink(key, href, text))),
-    el('div', { class: 'topbar-end' }, themeButton(), account),
+    el('div', { class: 'topbar-end' }, account),
   ));
 
   // Frosted once the page scrolls under the bar.
