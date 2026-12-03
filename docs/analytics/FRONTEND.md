@@ -172,8 +172,7 @@ cleared locally even if the call failed, then `/login`.
 
 - One card: brand, title ("Welcome back." / "Create your account."), a **Sign in / Sign up** switch,
   username, password and a full-width submit button. The light/dark switch sits in the top-right corner.
-  Under the card, in both modes: "Second Brain", then " · <frontend version>" once `/version.json` answers
-  (`dev` if it fails or takes over 5 seconds).
+  No version is shown here; it is in the account menu's About after signing in.
 - Sign in: `POST /auth/login`, store the token, go to `/notes`. 401 → "Wrong username or password."
 - Sign up: `POST /auth/signup`, show "Account created. Signing you in…", then sign in as above.
   409 → "That username is already taken." If the account was created but the sign-in failed, the card
