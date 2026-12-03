@@ -1,23 +1,11 @@
-# Stage 1: Build
-FROM node:20-alpine AS builder
-
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm ci
-
-COPY . .
+# Plain HTML, CSS and JavaScript: no build step, nginx serves src/ as it is.
+FROM nginx:alpine
 
 ARG GIT_VERSION=dev
 ENV GIT_VERSION=$GIT_VERSION
-RUN npm run build -- --configuration production
 
-# Stage 2: Serve
-FROM nginx:alpine
-
-COPY --from=builder /app/dist/second-brain-frontend/browser /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The nginx image turns templates into conf.d/*.conf at start, filling in ${GIT_VERSION}.
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+COPY src/ /usr/share/nginx/html/
 
 EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]

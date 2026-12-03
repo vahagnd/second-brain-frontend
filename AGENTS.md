@@ -1,8 +1,9 @@
 # AI Agent Rules
 
 ## Project
-Angular 17+ single-page app (standalone components, lazy-loaded routes, plain CSS) for the Second Brain
-REST backend. Base path `/api/v1`; served by nginx, which proxies `/api/` to the gateway.
+Plain HTML, CSS and JavaScript (ES modules) for the Second Brain REST backend: one HTML file and one page
+script per page, no framework, no npm, no build step. Base path `/api/v1`; nginx serves `src/` as it is and
+proxies `/api/` to the gateway. Keep it that way: do not add a framework, bundler or package manager.
 
 ## Reference
 - API spec: [docs/analytics/API.md](docs/analytics/API.md) — source of truth for all endpoints, request/response shapes, status codes, and error responses
@@ -11,7 +12,7 @@ REST backend. Base path `/api/v1`; served by nginx, which proxies `/api/` to the
 
 `API.md` and `API_CHANGELOG.md` are copies of `second-brain-backend/docs/analytics/API.md` and
 `second-brain-backend/docs/CHANGELOG.md`. Do not edit them here; re-copy them from the backend when it changes.
-When they change, check the frontend against them (`ApiService` types, interceptor, guards) and update
+When they change, check the frontend against them (`src/js/api.js`, the guards in `src/js/auth.js`, the page scripts) and update
 `FRONTEND.md` to match.
 
 ---
@@ -22,10 +23,12 @@ When they change, check the frontend against them (`ApiService` types, intercept
 - Changes reach `develop`/`master` only through pull requests; never merge PRs yourself.
 
 ## Commands
-- `npm start` — dev server; `npm run build` — production build (no test or lint scripts yet, so a passing build is the minimum check)
-- `make start-daemon` / `make stop` / `make restart` — run in Docker
-- The app version comes from git: `prebuild` writes `GIT_VERSION` (`git describe --tags`) into
-  `src/environments/*.ts`. Do not edit `appVersion` by hand; `package.json` stays at `0.0.0`.
+- `make start-daemon` / `make stop` / `make restart` — build and run the image with docker compose (port 4200)
+- `make dev` — serve `src/` from disk with nginx on port 4200 (stop the compose container first); edits show on reload
+- There are no tests or linters yet. Minimum check: `docker compose build` succeeds and the pages load
+  without console errors.
+- The app version comes from git: `make start-daemon` passes `GIT_VERSION` (`git describe --tags --always`),
+  and nginx serves it at `/version.json` when the container starts. Never write a version into the code.
 
 ## After adding new features
 - Update [docs/analytics/FRONTEND.md](docs/analytics/FRONTEND.md) so it matches the code.
