@@ -21,6 +21,7 @@ src/
     topbar.js        # top bar of signed-in pages
     dialog.js        # confirm and form dialogs on the native <dialog>
     dom.js           # el() and small helpers (icons, dates, fields, selects, segmented switch, notices)
+    console.js       # layout of Profile and Administration: section menu, cards, form rows, footer status
     pages/
       login.js  notes.js  user.js  admin.js   # one per page
   assets/fonts/      # Inter (variable) + IBM Plex Mono .woff2, with OFL licences
@@ -74,9 +75,14 @@ the `GIT_VERSION` environment variable. `docker-compose.yml` passes `GIT_VERSION
 - The UI follows the **indigo product style**: white / near-black surfaces, one indigo accent, Inter for
   text and IBM Plex Mono for small labels (eyebrows, field labels, table heads, meta lines), gradient
   primary buttons, frosted ghost buttons, hairline dividers, status dots in notices and tags.
-- Signed-in pages: a 56px top bar on `--bg`, content on `--bg-2`, panels on `--surface`. Profile and
-  Administration use `.page` with a `.page-head` (mono eyebrow, title ending in a full stop, muted lead).
-  The notes page fills the area under the top bar with its two panes.
+- Signed-in pages: a 56px top bar on `--bg`, content on `--bg-2`, cards on `--surface`. The notes page
+  fills the area under the top bar with its two panes.
+- Profile and Administration are **console pages** (`console.js`, `.console`): a compact header (mono
+  crumb, 26px title without a full stop, one plain line), a section menu on the left (a row of tabs below
+  860px) and one section shown at a time. Each section is a **card**: a title bar (title, one-line
+  description, tools such as search on the right), labelled rows or a table, and a footer on `--bg-2`
+  with the status of the last action on the left and the buttons or row count on the right. Wording is
+  plain and formal.
 - Tables use `stack-table` + `data-label`, so each row becomes a card below 760px.
 - App icon: "linked dots" in white on an indigo rounded square (`favicon.svg`, with `favicon.ico` and
   `apple-touch-icon.png`). `brandMark()` in `dom.js` draws the same mark inline.
@@ -227,44 +233,77 @@ above." / "Nothing matches “…”." A failed load shows the reason and **Try 
 
 ---
 
+## Console Layout (`console.js`)
+
+```js
+consolePage({ crumb, title, sub, sections: [{ id, label, node }], onShow })  // → { setCount(id, n) }
+card({ title, desc, tools, body, foot, flush })   // flush: no body padding (tables)
+formRow(label, control, hint)                     // label column (200px) beside the control or value
+statusLine(note)                                  // → { node, set(kind, text) }: 'ok' | 'error' dot, or a plain note
+footer(status, ...buttons)                        // status left, buttons right
+```
+
+- The section shown follows the URL hash (`#account`, `#users`, …); the menu links set it, so Back,
+  reload and shared links keep the section. An unknown hash shows the first section.
+- `setCount` shows a number next to a menu item (Administration: users and feedback counts).
+
+---
+
 ## Profile Page (`/user`)
 
-A settings page: one panel with a section per topic, a label column (title + one line) beside its form,
-and hairlines between sections. Everything is edited in place, no dialogs.
+Crumb "Settings", title "Profile". Sections: **Account** (`#account`), **Password** (`#password`),
+**Feedback** (`#feedback`). Everything is edited in place, no dialogs.
 
-- **Account**: username field (Save is enabled only when it changed and is not blank; Cancel puts it
-  back) and the role as a tag (read-only). `PATCH /users/me`; on success "Username saved." and the top
-  bar shows the new name. 409 → "Username already taken."
-- **Password**: current + new password, `PATCH /users/me/password`. On success the user stays signed in,
-  the fields clear and the section shows "Password changed. You were signed out on your other devices."
-  (the backend keeps this session's token and deletes all others). 401 → "Current password is incorrect."
-- **Feedback**: textarea + **Send** (`POST /users/feedback`); on success "Feedback sent. Thank you." and
-  the box clears.
+- **Account** card: Username (input, hint "Used to sign in."), Role (Administrator / User) and User ID
+  (read-only rows). Footer: **Cancel** (enabled when the field changed; puts it back) and **Save changes**
+  (enabled when changed and not blank). `PATCH /users/me`; on success "Username updated." and the top bar
+  shows the new name. 409 → "Username already taken."
+- **Password** card: Current password, New password, Confirm new password. The footer note says "Other
+  sessions are signed out after a change." **Update password** checks that all three are filled ("Fill in
+  all three fields.") and that the new ones match ("The new passwords do not match."), then
+  `PATCH /users/me/password`. On success the user stays signed in, the fields clear and the footer shows
+  "Password changed. You were signed out on your other devices." (the backend keeps this session's token
+  and deletes all others). 401 → "Current password is incorrect."
+- **Feedback** card: Message (textarea). Footer note "Visible to administrators only."; **Submit
+  feedback** (`POST /users/feedback`) → "Feedback submitted." and the box clears. Blank → "Enter a message
+  first."
+- Typing in a section clears its last status.
 
 ---
 
 ## Administration Page (`/admin`)
 
-Admins only (`requireAdmin`). A **Users / Feedback** switch under the page head; feedback is loaded the
-first time it is opened. Nothing navigates away: edits use dialogs or the inline form.
+Admins only (`requireAdmin`). Crumb "Admin console", title "Administration". Sections: **Users**
+(`#users`) and **Feedback** (`#feedback`), with their counts in the menu. Feedback loads the first time
+its section is shown. Nothing navigates away: edits use dialogs.
 
 ### Users
 
-- **New user** panel: username, password, role (User / Admin) and **Create user** (`POST /admin/users`).
-  On success the form clears, "User “name” created." shows and the table reloads. 409 → "That username is
-  already taken."
-- **All users** table: ID, Username ("(you)" on your own row), Role, and per row:
+- Title bar: **Search users** (filters the table as you type, by username or ID) and **New user**.
+- Table: ID, Username (initial + name, a "You" tag on your own row), Role (Administrator / User), and per
+  row:
   - **Rename**: form dialog → `PATCH /admin/users/{id}`; 409 → "That username is already taken." inside
     the dialog.
-  - **Password**: form dialog → `PATCH /admin/users/{id}/password`. This deletes all of that user's tokens;
-    when admins change their own password here, their next request gets a 401 and they go to `/login`.
+  - **Reset password**: form dialog → `PATCH /admin/users/{id}/password`. This deletes all of that user's
+    tokens; when admins reset their own password here, their next request gets a 401 and they go to
+    `/login`.
   - **Delete**: confirm dialog → `DELETE /admin/users/{id}` (a stronger warning on your own account).
-- A success message shows under the table title after each action.
+- **New user**: form dialog with Username, Password and Role → `POST /admin/users`; 409 → "That username is
+  already taken." inside the dialog.
+- Footer: the last action's result on the left ("User “carol” created.", "Username changed.", "Password
+  reset for …", "User … deleted."), the row count on the right ("3 users", or "1 of 3 users" while
+  searching).
 
 ### Feedback
 
-Table of `GET /admin/feedback`: ID, User, Text (line breaks kept), Created, Updated, and **Delete**
-(confirm dialog → `DELETE /admin/feedback/{id}`). Empty state: "No feedback yet."
+- Title bar: **Search feedback** (message text or sender).
+- Table of `GET /admin/feedback`: ID, From (`username (#id)` from the users list, or `user N`), Message
+  (line breaks kept), Submitted, Updated, and **Delete** (confirm dialog → `DELETE /admin/feedback/{id}`).
+- Footer: the last action's result and the count ("2 messages").
+- Empty states: "No feedback yet." / "No feedback matches this search."
+
+Tables use `stack-table`: below 760px each row becomes a block with the column names on the left and the
+row buttons underneath. A failed load shows the reason and **Try again** inside the card.
 
 ---
 

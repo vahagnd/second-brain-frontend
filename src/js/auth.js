@@ -60,7 +60,7 @@ export async function signOut() {
 function showLoadError(err) {
   const main = document.querySelector('main');
   if (!main) return;
-  setChildren(main, el('div', { class: 'page' },
+  setChildren(main, el('div', { class: 'console' },
     notice('error',
       el('p', {}, el('b', {}, 'Could not load your account. '), err.message),
       el('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', onclick: () => location.reload() }, 'Try again'),
