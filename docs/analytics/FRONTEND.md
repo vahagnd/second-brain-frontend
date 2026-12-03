@@ -8,14 +8,12 @@ ES-module script.
 
 ```
 src/
-  index.html         # the landing page (static, written out in full)
   login.html  notes.html  user.html  admin.html   # page shells: <head> + empty <header>/<main>
   css/
     fonts.css        # @font-face for the bundled fonts
     tokens.css       # every colour, shadow, radius, motion value (light + dark)
     components.css   # indigo `ui-` base and components (trimmed copy of the skill's file)
     app.css          # app shell: top bar, notes panes, pages, fields, notices, menus, dialogs, tables, sign-in
-    landing.css      # landing page only: header, hero, frames, index, steps, facts, Q&A, CTA, footer, reveal
   js/
     api.js           # the only code that calls the backend; stored token; ApiError; frontendVersion()
     auth.js          # page guards (requireUser / requireAdmin), cached /users/me, signOut()
@@ -25,16 +23,15 @@ src/
     dom.js           # el() and small helpers (icons, dates, fields, selects, segmented switch, notices)
     console.js       # layout of Profile and Administration: section menu, cards, form rows, footer status
     pages/
-      landing.js  login.js  notes.js  user.js  admin.js   # one per page
+      login.js  notes.js  user.js  admin.js   # one per page
   assets/fonts/      # Inter (variable) + IBM Plex Mono .woff2, with OFL licences
-  assets/shots/      # landing-page screenshots of the app (made-up notes), light + dark, JPEG at 2x
   favicon.svg | favicon.ico | apple-touch-icon.png
 nginx.conf           # becomes /etc/nginx/templates/default.conf.template in the image
 Dockerfile           # nginx:alpine + src/ + nginx.conf, no build stage
 ```
 
-Each app page has the same `<head>`: an inline theme script, icons, the four stylesheets in the order
-above (the landing page swaps `app.css` for `landing.css`), and `<script type="module" src="/js/pages/<page>.js">`. All paths are absolute (`/css/…`,
+Each HTML page has the same `<head>`: an inline theme script, icons, the four stylesheets in the order
+above, and `<script type="module" src="/js/pages/<page>.js">`. All paths are absolute (`/css/…`,
 `/js/…`) because pages are also served under `/notes/<id>`.
 
 ### Code rules
@@ -51,7 +48,7 @@ above (the landing page swaps `app.css` for `landing.css`), and `<script type="m
 
 | Path | Serves |
 |------|--------|
-| `/` | `index.html`, the landing page |
+| `/` | 302 → `/notes` |
 | `/login`, `/user`, `/admin` | `login.html`, `user.html`, `admin.html` |
 | `/notes`, `/notes/<number>` | `notes.html` (the script reads the id from the URL) |
 | `/version.json` | `{"version": "<GIT_VERSION>"}` |
@@ -61,8 +58,7 @@ above (the landing page swaps `app.css` for `landing.css`), and `<script type="m
 
 - Redirects are relative (`absolute_redirect off`), so they keep the published port (4200).
 - HTML, CSS and JS are sent with `Cache-Control: no-cache` (always revalidated), because file names are
-  not fingerprinted. Fonts are cached for a year, icons and screenshots (`png`, `ico`, `svg`, `jpg`,
-  `webp`) for 7 days.
+  not fingerprinted. Fonts are cached for a year, icons for 7 days.
 
 ### Version
 
@@ -173,35 +169,11 @@ cleared locally even if the call failed, then `/login`.
 
 ---
 
-## Landing Page (`/`)
-
-A static product page for people who are not signed in. Its inline `<head>` script sends anyone with a
-stored token straight to `/notes` (before the first paint), so signed-in users never see it.
-
-- **Header**: brand (links to `/`), section links (Write, Search, Duplicate check, Questions), the
-  light/dark button, Sign in (`/login`) and Create account (`/login#signup`). Frosted once the page scrolls.
-  Below 1000px the section links and Sign in move into a full-height menu opened by the menu button
-  (closes on a link, Escape, or when the window grows past 1000px).
-- **Sections**, alternating light / alt / dark bands: hero (headline, Create an account / Sign in, the
-  notes screenshot) → an index of the three features → 01 Write (three steps) → 02 Search (dark; search
-  screenshot and two facts) → 03 Duplicate check (duplicate-warning screenshot) → Questions (privacy,
-  no email, phones, profile changes, light/dark, feedback) → a dark final call to action → footer.
-- **Screenshots** are real captures of the app with made-up notes, in `assets/shots/`. Each comes in a
-  light and a dark file; CSS shows the one matching `data-theme`. Only the hero's light image loads
-  eagerly; the rest use `loading="lazy"`.
-- **Motion** (`landing.js`): blocks fade up once as they scroll into view (IntersectionObserver). With
-  reduced motion, or without IntersectionObserver, everything is shown at once.
-- No backend calls.
-
----
-
 ## Sign-in Page (`/login`)
 
-- One card: brand (links back to `/`), title ("Welcome back." / "Create your account."), a **Sign in / Sign up** switch,
+- One card: brand, title ("Welcome back." / "Create your account."), a **Sign in / Sign up** switch,
   username, password and a full-width submit button. The light/dark switch sits in the top-right corner.
   No version is shown here; it is in the account menu's About after signing in.
-- `/login#signup` (the landing page's Create account links) opens with Sign up selected; plain `/login`
-  opens on Sign in.
 - Sign in: `POST /auth/login`, store the token, go to `/notes`. 401 → "Wrong username or password."
 - Sign up: `POST /auth/signup`, show "Account created. Signing you in…", then sign in as above.
   409 → "That username is already taken." If the account was created but the sign-in failed, the card
