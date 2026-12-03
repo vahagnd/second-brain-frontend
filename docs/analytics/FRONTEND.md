@@ -91,7 +91,8 @@ the `GIT_VERSION` environment variable. `docker-compose.yml` passes `GIT_VERSION
 
 - An inline script in each page's `<head>` sets `data-theme="light|dark"` on `<html>` before the first
   paint: the saved choice wins, otherwise the OS setting.
-- `theme.js`: `themeMenuItem()` is the **Dark mode** row with an on/off switch in the account menu;
+- `theme.js`: `themeMenuItem()` is the account-menu row with the sun / moon icon: "Dark mode" (moon) in
+  light mode, "Light mode" (sun) in dark mode;
   `themeButton()` is the sun / moon icon button in the top-right corner of the sign-in page (which has no
   menu). Either one flips `data-theme` and saves the choice in `localStorage` under `theme`. While
   nothing is saved, the page follows OS changes live.
@@ -119,7 +120,7 @@ formDialog({ title, fields: [{ name, label, type, value, autocomplete, options }
 - **Brand** (mark + "Second Brain"): goes to `/notes`.
 - **Links**: Notes, plus Admin for admins only; the current page is highlighted.
 - **Right side**: the **account button** (initial + username). It opens a menu with **Profile**
-  (`/user`), **Dark mode** (an on/off switch; the menu stays open when it is flipped), **About** (expands in place to show the frontend version from
+  (`/user`), **Dark mode / Light mode** (sun / moon icon; the menu stays open after a click), **About** (expands in place to show the frontend version from
   `/version.json` and the backend version from `GET /version`, both fetched on first open) and
   **Sign out**.
 - The menu closes on an outside click and on Escape (focus returns to the button).

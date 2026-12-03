@@ -49,12 +49,17 @@ export function themeButton() {
   return button;
 }
 
-/** A "Dark mode" menu row with an on/off switch, for the account menu. */
+/**
+ * The account-menu row: the same sun / moon icon as the sign-in page's button. It names the theme a
+ * click switches to: "Dark mode" (moon) in light mode, "Light mode" (sun) in dark mode.
+ */
 export function themeMenuItem() {
-  const item = el('button', { class: 'menu-item', type: 'button', role: 'switch', onclick: toggleTheme },
-    el('span', {}, 'Dark mode'),
-    el('span', { class: 'switch', 'aria-hidden': 'true' }));
-  const render = (theme) => item.setAttribute('aria-checked', String(theme === 'dark'));
+  const item = el('button', { class: 'menu-item', type: 'button', onclick: toggleTheme });
+  const render = (theme) => {
+    setChildren(item,
+      el('span', {}, theme === 'dark' ? 'Light mode' : 'Dark mode'),
+      icon(theme === 'dark' ? 'sun' : 'moon'));
+  };
   render(currentTheme());
   listeners.add(render);
   return item;
