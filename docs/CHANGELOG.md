@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+  - **Breaking (dev setup):** Rebuilt the frontend without a framework: plain HTML, CSS and JavaScript served by nginx (#26)
+    <details>
+    Detailed description: the Angular 17 app is removed together with npm (`package.json`, `angular.json`, `tsconfig*`, `src/app`, `src/environments`). Each page is now one HTML file (`login`, `notes`, `user`, `admin`) with one ES-module script in `src/js/pages/`; shared code is in `src/js/` (`api.js` for every backend call and the token, `auth.js` guards, `topbar.js`, `dialog.js`, `theme.js`, `dom.js`). Styles are `src/css/{fonts,tokens,components,app}.css` in the indigo style. There is no build step: the Dockerfile copies `src/` into `nginx:alpine`. `docker-compose.yml` is unchanged.
+    Layout: a top bar replaces the side menu (brand, Notes, Admin for admins, light/dark switch, account menu with Profile, About and Sign out; below 700px the links move into the menu). The notes page keeps the list + reader layout, write box, similar-notes warning, Keyword / Semantic search, sort and paging. Profile and Administration keep their features. URLs are unchanged (`/login`, `/notes`, `/notes/<id>`, `/user`, `/admin`); unknown paths go to `/notes`.
+    nginx: page routes map to their HTML file; HTML/CSS/JS are sent with `Cache-Control: no-cache` because file names are no longer fingerprinted; redirects are relative so they keep port 4200. The frontend version is no longer written into the code at build time: nginx fills `GIT_VERSION` into its config when the container starts and serves it at `/version.json`.
+    Upgrade: `npm start` / `npm run build` are gone; use `make start-daemon` as before, or the new `make dev` to serve `src/` from disk. Delete any local `node_modules/`, `dist/` and `.angular/`. No API changes; stored sign-ins and the theme choice keep working.
+    </details>
+
   - Reworked the whole UI: indigo style, side menu, list + reader for notes, light/dark mode and an app icon (#24)
     <details>
     Detailed description: every screen is restyled with the indigo design system (white / near-black surfaces, one indigo accent, Inter + IBM Plex Mono bundled in `src/assets/fonts/` under the OFL, gradient primary and frosted ghost buttons, hairline dividers). Global styles are split into `src/styles/{fonts,tokens,components,app}.css`; colours exist only in `tokens.css`.

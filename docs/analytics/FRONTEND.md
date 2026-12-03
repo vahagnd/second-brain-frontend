@@ -1,118 +1,123 @@
-# FRONTEND_SPEC.md
+# FRONTEND.md
+
+A plain HTML, CSS and JavaScript site for the Second Brain backend. No framework, no npm, no build step:
+nginx serves `src/` as it is and proxies `/api/` to the gateway. Every page is its own HTML file with one
+ES-module script.
 
 ## Folder Structure
 
 ```
-src/app/
-  auth/
-    login/
-      login.component.ts|html|css
-    auth.guard.ts
-    token.service.ts
-  notes/
-    notes.component.ts|html|css     # list pane + reader outlet
-    notes-events.service.ts         # reader → list "notes changed" signal
-    note-detail/
-      note-detail.component.ts|html|css   # the reader (child route :id)
-  user/
-    user.component.ts|html|css
-  admin/
-    admin.component.ts|html|css
-    admin.guard.ts
-  shared/
-    shell/
-      shell.component.ts|html|css   # side menu + content outlet for signed-in pages
-    dialog/
-      dialog.component.ts           # modal on top of the native <dialog>
-      confirm-dialog.component.ts   # "Are you sure?" dialog (replaces confirm())
-    theme-toggle/
-      theme-toggle.component.ts     # light/dark icon button
-  core/
-    api.service.ts
-    auth.interceptor.ts
-    current-user.service.ts
-    theme.service.ts
-  app.routes.ts
-  app.component.ts
 src/
-  index.html          # inline theme script, icons
-  styles.css          # only @imports the files below, in this order
-  styles/
-    fonts.css         # @font-face for the bundled fonts
-    tokens.css        # every colour, shadow, radius, motion value (light + dark)
-    components.css    # indigo `ui-` classes (trimmed copy of the skill's file)
-    app.css           # app-shell classes: page head, panels, fields, menus, notices, dialogs, tables
-  assets/fonts/       # Inter (variable) + IBM Plex Mono .woff2, with OFL licences
+  login.html  notes.html  user.html  admin.html   # page shells: <head> + empty <header>/<main>
+  css/
+    fonts.css        # @font-face for the bundled fonts
+    tokens.css       # every colour, shadow, radius, motion value (light + dark)
+    components.css   # indigo `ui-` base and components (trimmed copy of the skill's file)
+    app.css          # app shell: top bar, notes panes, pages, fields, notices, menus, dialogs, tables, sign-in
+  js/
+    api.js           # the only code that calls the backend; stored token; ApiError; frontendVersion()
+    auth.js          # page guards (requireUser / requireAdmin), cached /users/me, signOut()
+    theme.js         # light / dark switch
+    topbar.js        # top bar of signed-in pages
+    dialog.js        # confirm and form dialogs on the native <dialog>
+    dom.js           # el() and small helpers (icons, dates, fields, selects, segmented switch, notices)
+    pages/
+      login.js  notes.js  user.js  admin.js   # one per page
+  assets/fonts/      # Inter (variable) + IBM Plex Mono .woff2, with OFL licences
   favicon.svg | favicon.ico | apple-touch-icon.png
+nginx.conf           # becomes /etc/nginx/templates/default.conf.template in the image
+Dockerfile           # nginx:alpine + src/ + nginx.conf, no build stage
 ```
+
+Each HTML page has the same `<head>`: an inline theme script, icons, the four stylesheets in the order
+above, and `<script type="module" src="/js/pages/<page>.js">`. All paths are absolute (`/css/…`,
+`/js/…`) because pages are also served under `/notes/<id>`.
+
+### Code rules
+
+- User content (notes, usernames, feedback) only ever reaches the page as text: through `el()` children
+  or `textContent`, never `innerHTML`. `innerHTML` is used only for our own static SVG icons in `dom.js`.
+- Colours live only in `css/tokens.css`; other files use the tokens.
+- No external requests besides `/api/`: fonts are bundled, there is no CDN.
+- Each page script awaits its guard first (top-level `await`), then builds the page.
+
+---
+
+## Serving (nginx)
+
+| Path | Serves |
+|------|--------|
+| `/` | 302 → `/notes` |
+| `/login`, `/user`, `/admin` | `login.html`, `user.html`, `admin.html` |
+| `/notes`, `/notes/<number>` | `notes.html` (the script reads the id from the URL) |
+| `/version.json` | `{"version": "<GIT_VERSION>"}` |
+| `/api/…` | proxied to `http://gateway:8000` |
+| a file under `src/` | the file |
+| anything else | 302 → `/notes` |
+
+- Redirects are relative (`absolute_redirect off`), so they keep the published port (4200).
+- HTML, CSS and JS are sent with `Cache-Control: no-cache` (always revalidated), because file names are
+  not fingerprinted. Fonts are cached for a year, icons for 7 days.
+
+### Version
+
+There is no build step to write the version into the code. The nginx image runs `envsubst` on
+`/etc/nginx/templates/*.template` when the container starts, so `nginx.conf` answers `/version.json` with
+the `GIT_VERSION` environment variable. `docker-compose.yml` passes `GIT_VERSION` (set by
+`make start-daemon` from `git describe --tags --always`); the Dockerfile defaults it to `dev`.
+`frontendVersion()` in `api.js` reads it and falls back to `dev`.
 
 ---
 
 ## Look & Theme
 
 - The UI follows the **indigo product style**: white / near-black surfaces, one indigo accent, Inter for
-  text and IBM Plex Mono for small labels (eyebrows, tags, table heads, meta lines), gradient primary
-  buttons, frosted ghost buttons, hairline dividers.
-- Colours live only in `src/styles/tokens.css`. Page `.css` files hold layout rules only and use the
-  tokens and the global classes (`ui-btn`, `ui-seg`, `ui-pill`, `ui-tag`, `panel`, `field`, `input`,
-  `select-wrap`, `notice`, `menu-panel`, `dialog`, `table stack-table`, …).
-- Signed-in pages render inside `ShellComponent` (side menu on the left, page on the right). Profile and
-  Administration use `<div class="app-main">` with a `page-head` (mono eyebrow, title ending in a full
-  stop, muted lead) on the grey page background. The notes page fills the whole content area with its
-  two panes. Tables use `stack-table` + `data-label` so each row becomes a card on phones.
-- Fonts are bundled (`src/assets/fonts/`), nothing is loaded from a font CDN.
+  text and IBM Plex Mono for small labels (eyebrows, field labels, table heads, meta lines), gradient
+  primary buttons, frosted ghost buttons, hairline dividers, status dots in notices and tags.
+- Signed-in pages: a 56px top bar on `--bg`, content on `--bg-2`, panels on `--surface`. Profile and
+  Administration use `.page` with a `.page-head` (mono eyebrow, title ending in a full stop, muted lead).
+  The notes page fills the area under the top bar with its two panes.
+- Tables use `stack-table` + `data-label`, so each row becomes a card below 760px.
 - App icon: "linked dots" in white on an indigo rounded square (`favicon.svg`, with `favicon.ico` and
-  `apple-touch-icon.png` fallbacks). The same mark is drawn inline next to "Second Brain" in the side menu
-  and on the login page.
+  `apple-touch-icon.png`). `brandMark()` in `dom.js` draws the same mark inline.
 
 ### Light / dark
 
-- An inline script in `index.html` sets `data-theme="light|dark"` on `<html>` before the first paint, so
-  the page never flashes the wrong theme. A saved choice wins; otherwise it follows the OS setting.
-- `ThemeService` (`theme` signal, `toggle()`) flips `data-theme` and saves the choice in `localStorage`
-  under `theme`. While nothing is saved, it follows OS changes live.
-- `ThemeToggleComponent` is the sun/moon icon button, shown at the bottom of the side menu and on the
-  login page.
+- An inline script in each page's `<head>` sets `data-theme="light|dark"` on `<html>` before the first
+  paint: the saved choice wins, otherwise the OS setting.
+- `theme.js`: `themeButton()` is the sun / moon icon button (top bar, and the top-right corner of the
+  sign-in page). A click flips `data-theme` and saves the choice in `localStorage` under `theme`. While
+  nothing is saved, the page follows OS changes live.
 
-### Dialogs
+### Dialogs (`dialog.js`)
 
-- `DialogComponent` (`app-dialog`) wraps a native `<dialog>` opened with `showModal()`. The parent binds
-  `open` and closes it on `(closed)` (Escape, backdrop click, close button). `dismissible=false` blocks
-  closing while a request runs. Content goes in `.dialog-body` and `.dialog-actions`.
-- `ConfirmDialogComponent` (`app-confirm-dialog`) asks before deleting (`title`, `confirmLabel`,
-  `busyLabel`, `danger`, `busy`; outputs `confirmed` / `cancelled`). The message and any error notice are
-  projected. Delete failures are shown inside it; the app never uses `confirm()` or `alert()`.
+Built on the native `<dialog>` with `showModal()`. They close on Escape, a backdrop click or the close
+button, except while their request runs. A failure shows inside the dialog and the dialog stays open;
+nothing is re-sent on its own. The app never uses `confirm()` or `alert()`.
 
----
-
-## Side Menu (ShellComponent)
-
-The parent route of every signed-in page (`canActivate` + `canActivateChild`: `AuthGuard`). It renders the
-side menu and a `<router-outlet>` for the page.
-
-- **Home link** (logo + "Second Brain") at the top: always goes to `/notes`.
-- **Navigation**: **Notes**, plus **Administration** for admins only; the current page is highlighted.
-- **Bottom**: the light/dark switch, then the **account button** (initial + username). It opens a menu
-  upwards with **Profile** (`/user`), **About** (expands in place to show the frontend version and the
-  backend version from `GET /version`, fetched once on first open) and **Sign out**. No role label.
-- Menus close on an outside click, on Escape, and on any navigation.
-- Below 900px the side menu is a drawer: a 56px top bar with a menu button and the brand opens it over
-  the page with a dimmed backdrop; a tap on the backdrop, Escape or any navigation closes it.
+```js
+confirmDialog({ title, message, confirmLabel = 'Delete', busyLabel = 'Deleting…', danger = true, action })
+  // → Promise<boolean>: true after `action()` succeeded, false when cancelled
+formDialog({ title, fields: [{ name, label, type, value, autocomplete, options }], submitLabel, busyLabel, action })
+  // → Promise<boolean>: every field is required; `action(values)` runs on submit
+```
 
 ---
 
-## Routing
+## Top Bar (`topbar.js`)
 
-| Path | Component | Guard |
-|------|-----------|-------|
-| `/login` | `LoginComponent` | redirect to `/notes` if a token is stored |
-| `/` (shell) | `ShellComponent`, parent of the rows below | `AuthGuard` (activate + child) |
-| `/notes` | `NotesComponent` (list + empty reader) | via shell |
-| `/notes/:id` | `NoteDetailComponent`, child of `/notes`, shown in the reader pane | via shell |
-| `/user` | `UserComponent` | via shell |
-| `/admin` | `AdminComponent` | via shell + `AdminGuard` |
-| `` (empty) | redirect to `/notes` | — |
-| `**` | redirect to `/notes` | — |
+`mountTopbar(user, current)` renders into `<header data-topbar>` on every signed-in page and returns
+`{ setUser(user) }`.
+
+- **Brand** (mark + "Second Brain"): goes to `/notes`.
+- **Links**: Notes, plus Admin for admins only; the current page is highlighted.
+- **Right side**: the light/dark switch, then the **account button** (initial + username). It opens a
+  menu with **Profile** (`/user`), **About** (expands in place to show the frontend version from
+  `/version.json` and the backend version from `GET /version`, both fetched on first open) and
+  **Sign out**.
+- The menu closes on an outside click and on Escape (focus returns to the button).
+- Below 700px the page links and the username move into the account menu.
+- The bar is sticky and turns frosted once the page scrolls under it.
 
 ---
 
@@ -122,120 +127,148 @@ The backend issues one opaque token per login (`POST /auth/login` → `{access_t
 for 30 days. There is no refresh token. The token is never parsed: role and username come from
 `GET /users/me`.
 
-### TokenService
+### Token (`api.js`)
 
-Stores the token in `localStorage` under `access_token`.
+`token.get()`, `token.set(value)`, `token.clear()`: `localStorage` key `access_token`. `clear()` also
+removes the legacy `refresh_token` key.
 
-```ts
-getToken(): string | null
-setToken(token: string): void
-clearToken(): void       // also removes the legacy `refresh_token` key
-isAuthenticated(): boolean  // true when a token is stored; the backend decides if it is valid
-```
+### Requests (`api.js`)
 
-### CurrentUserService
+- `request()` sends JSON to `/api/v1…` with `Authorization: Bearer <token>` on every call except
+  `/auth/login`, `/auth/signup`, `/health` and `/version`. It never retries.
+- A failure rejects with `ApiError { status, body, message }`. `message` is the backend's `detail`
+  (string, or the joined 422 messages) or `message`; `status` is 0 when the server could not be reached.
+- **401**: if a token is still stored, it is cleared and the browser goes to `/login`, once. The change of
+  the user's own password (`own401`) handles its 401 itself (wrong current password) and does not end the
+  session. Login and signup send no token, so their 401/409 never redirect.
+- `api` has one function per endpoint in [API.md](API.md): `health, version, signup, login, logout, me,
+  renameMe, changeMyPassword, sendFeedback, listNotes, createNote, getNote, deleteNote, listUsers, getUser,
+  createUser, renameUser, setUserPassword, deleteUser, listFeedback, deleteFeedback`.
 
-Caches `GET /users/me` for the current token.
+### Guards (`auth.js`)
 
-```ts
-load(): Observable<UserResponse>  // fetched once per token; a new login or logout fetches again
-set(user: UserResponse): void     // replace the cached user after a username change
-```
+- `requireUser()`: no token → `/login`. Otherwise resolves with `GET /users/me` (fetched once per page
+  load; a failed load is not kept). If it fails for a reason other than 401 (server down), `<main>` shows
+  "Could not load your account." with a **Try again** button.
+- `requireAdmin()`: like `requireUser()`, and anyone whose `role` is not `"admin"` goes to `/notes`.
+- `setCurrentUser(user)` replaces the cached user after a username change.
+- The sign-in page goes straight to `/notes` when a token is stored.
 
-A failed load is not cached.
+### Sign out
 
-### AuthInterceptor
-
-- Attaches `Authorization: Bearer <token>` to every request except `/auth/login` and `/auth/signup`
-- On a 401: if a token is still stored, call `TokenService.clearToken()` and redirect to `/login`. Only
-  the first 401 redirects. The error is rethrown and nothing is re-sent.
-- Login, signup and `PATCH /users/me/password` handle their own 401s (wrong credentials, or the wrong
-  current password); those do not end the session.
-
-### AuthGuard
-
-- If `TokenService.isAuthenticated()` is false → redirect to `/login`
-
-### AdminGuard
-
-- Loads the user through `CurrentUserService`; if `role` is not `"admin"` (or loading fails) → redirect to
-  `/notes`
-
-### Logout
-
-- `POST /auth/logout` deletes only this session's token on the backend; the token is cleared locally
-  even if the call fails, then redirect to `/login`
+`signOut()`: `POST /auth/logout` (deletes only this session's token on the backend), then the token is
+cleared locally even if the call failed, then `/login`.
 
 ---
 
-## ApiService
+## Sign-in Page (`/login`)
 
-Typed wrapper for all endpoints from [API.md](API.md). All methods return `Observable`.
-Define interfaces for every request body and response shape.
-
----
-
-## Login Page Behavior
-
-- One card with a **Sign in / Sign up** switch, username and password; sign-up creates the account and
-  then signs in. Errors and the "Account created" message show as inline notices.
-- The light/dark switch sits in the top-right corner; the frontend version is shown under the card.
+- One card: brand, title ("Welcome back." / "Create your account."), a **Sign in / Sign up** switch,
+  username, password and a full-width submit button. The light/dark switch sits in the top-right corner;
+  the frontend version is shown under the card.
+- Sign in: `POST /auth/login`, store the token, go to `/notes`. 401 → "Wrong username or password."
+- Sign up: `POST /auth/signup`, show "Account created. Signing you in…", then sign in as above.
+  409 → "That username is already taken." If the account was created but the sign-in failed, the card
+  switches to Sign in.
+- Empty fields → "Enter a username and a password."
 
 ---
 
-## Notes Page Behavior
+## Notes Page (`/notes`, `/notes/<id>`)
 
-Two panes, each scrolling on its own: the **list** on the left (about 400px) and the **reader** on the
-right. Below 900px only one shows: the list, or the open note with an "All notes" back link.
+Two panes under the top bar, each scrolling on its own: the **list** on the left (320–400px, on
+`--bg-2`) and the **reader** on the right. Below 900px only one shows: the list, or the open note with an
+**All notes** back link.
 
-- On load: fetch notes with default params (newest first)
-- **Write a note** box at the top of the list: type and press Save (or Ctrl/Cmd + Enter). On success the
-  box clears, the list reloads from page 1 and the new note opens in the reader.
-- On `POST /notes` 409 response: a warning under the box shows the message and the `similar_notes` (each
-  links to that note, with its score) and offers **Save anyway** (sends the same text again), **Keep
-  editing** or **Discard**. The box is locked while the warning shows.
-- Search: `search` input, a **Keyword / Semantic** switch (`search_type` `like` / `semantic`), a
-  results-count field (`top_k`, semantic only) and a Search button (Enter also searches); "clear" resets it
-- **Sort by** select: Newest first (`id desc`, default), Oldest first (`id asc`), Recently updated
-  (`updated_at desc`), Content A–Z (`content asc`), Content Z–A (`content desc`). Changing it reloads page 1.
-- List rows: the text (up to two lines) and a mono meta line `date · #id` (plus `user N` for admins, and
-  "0.93 match" in semantic search). Each row links to `/notes/:id`; the open note is highlighted.
-- Pages: previous / next with `page / pages`, and a per-page select (5/10/25/50)
-- With no note open, the reader shows "Pick a note to read it."
+Opening a note uses `history.pushState` (`/notes/<id>`), so the list, search, sort and page stay as they
+are; Back / Forward move between notes, and `/notes/<id>` can be opened directly. Cmd/Ctrl-click on a
+row opens it in a new tab. Only the newest list request and the newest note request may render.
+
+### Write a note
+
+- A textarea at the top of the list; **Save** (enabled when the text is not blank) or Ctrl/Cmd + Enter
+  saves it with `POST /notes` (text trimmed).
+- On success the box clears, the list reloads from page 1 and the new note opens in the reader.
+- On **409**, a warning under the box shows the `message` and the `similar_notes` (each links to that note
+  and shows its score as "0.97 match") and offers **Save anyway** (sends the same text again), **Keep
+  editing** (unlocks the box) or **Discard** (clears it). The box is read-only while the warning shows.
+- Other failures show "Could not save the note." with the reason.
+
+### Search, sort, pages
+
+- Search field + **Search** button (Enter also searches). A **Keyword / Semantic** switch sets
+  `search_type` (`like` / `semantic`, Keyword by default); Semantic also shows a **Results** count
+  (`top_k`, default 5). Switching the type or changing the count re-runs an active search.
+  **Clear search** appears while a search is active.
+- `search`, `search_type` and `top_k` are only sent while searching.
+- **Sort** select: Newest first (`id desc`, default), Oldest first (`id asc`), Recently updated
+  (`updated_at desc`), Content A–Z (`content asc`), Content Z–A (`content desc`).
+- Pager at the bottom of the list: previous / next with `page / pages`, and a per-page select
+  (5 / 10 / 25 / 50, default 10). Changing search, sort or page size goes back to page 1. If the current
+  page no longer exists (e.g. after a delete), the last page loads.
+- A count above the list: "23 notes", or "11 found" while searching.
+
+### List rows
+
+The text (up to two lines) and a mono meta line `date · #id`, plus `user N` for admins and "0.93 match"
+in semantic search. The open note's row is highlighted. Empty states: "No notes yet. Write your first one
+above." / "Nothing matches “…”." A failed load shows the reason and **Try again**.
+
+### Reader
+
+- With no note open: the app mark and "Pick a note to read it."
+- A note: eyebrow `Note #id`, **Delete**, the full text (line breaks kept), then Created / Updated / ID
+  (and Owner for admins).
+- 404 or 403 → "This note does not exist or was deleted."
+- **Delete** asks in a confirm dialog; on success the reader goes back to `/notes` and the list reloads.
+  A failure shows inside the dialog.
 
 ---
 
-## Note Reader (NoteDetailComponent)
+## Profile Page (`/user`)
 
-- Child route `/notes/:id` in the reader pane. The component is reused when another note is picked, so it
-  follows the `:id` parameter and loads that note.
-- Shows `Note #id`, the full text (line breaks kept) and Created / Updated / ID.
-- **Delete** asks in a confirm dialog; on success it tells the list to reload (`NotesEvents`) and goes to
-  `/notes`. A failure shows inside the dialog.
+A settings page: one panel with a section per topic, a label column (title + one line) beside its form,
+and hairlines between sections. Everything is edited in place, no dialogs.
 
----
-
-## User Page Behavior
-
-- A settings page: one section per topic with a label column (title + one line) beside its form, and
-  hairlines between sections. Everything is edited in place, no dialogs.
-- **Account**: username field (Save is enabled only when it changed; Cancel puts it back) and the role
-  (read-only). On 409: "Username already taken."
-- **Password**: current + new password
-- **Feedback**: textarea + Send
-- Change password (`PATCH /users/me/password`): on success the user stays signed in, the fields clear and
-  the section shows "Password changed. You were signed out on your other devices." (the backend keeps this
-  session's token and deletes all others). On 401 it shows "Current password is incorrect."
+- **Account**: username field (Save is enabled only when it changed and is not blank; Cancel puts it
+  back) and the role as a tag (read-only). `PATCH /users/me`; on success "Username saved." and the top
+  bar shows the new name. 409 → "Username already taken."
+- **Password**: current + new password, `PATCH /users/me/password`. On success the user stays signed in,
+  the fields clear and the section shows "Password changed. You were signed out on your other devices."
+  (the backend keeps this session's token and deletes all others). 401 → "Current password is incorrect."
+- **Feedback**: textarea + **Send** (`POST /users/feedback`); on success "Feedback sent. Thank you." and
+  the box clears.
 
 ---
 
-## Admin Page Behavior
+## Administration Page (`/admin`)
 
-- A **Users / Feedback** switch at the top; feedback is loaded the first time it is opened
-- Table of all users: id, username, role
-- Actions per row: edit username, change password (each in a dialog), delete (confirm dialog)
-- Form to create a new user: username, password, role select
-- Feedback table: id, user id, text, created, updated, delete (confirm dialog)
-- Do not navigate away for these actions — handle inline with dialogs or inline forms
-- Changing a user's password deletes all of that user's tokens; when admins change their own password
-  here, their next request gets a 401 and they are sent to `/login`
+Admins only (`requireAdmin`). A **Users / Feedback** switch under the page head; feedback is loaded the
+first time it is opened. Nothing navigates away: edits use dialogs or the inline form.
+
+### Users
+
+- **New user** panel: username, password, role (User / Admin) and **Create user** (`POST /admin/users`).
+  On success the form clears, "User “name” created." shows and the table reloads. 409 → "That username is
+  already taken."
+- **All users** table: ID, Username ("(you)" on your own row), Role, and per row:
+  - **Rename**: form dialog → `PATCH /admin/users/{id}`; 409 → "That username is already taken." inside
+    the dialog.
+  - **Password**: form dialog → `PATCH /admin/users/{id}/password`. This deletes all of that user's tokens;
+    when admins change their own password here, their next request gets a 401 and they go to `/login`.
+  - **Delete**: confirm dialog → `DELETE /admin/users/{id}` (a stronger warning on your own account).
+- A success message shows under the table title after each action.
+
+### Feedback
+
+Table of `GET /admin/feedback`: ID, User, Text (line breaks kept), Created, Updated, and **Delete**
+(confirm dialog → `DELETE /admin/feedback/{id}`). Empty state: "No feedback yet."
+
+---
+
+## Running
+
+- `make start-daemon` / `make stop` / `make restart`: build and run the image with docker compose
+  (port 4200, `second_brain_network`, backend gateway reachable as `gateway`).
+- `make dev`: runs `nginx:alpine` with `src/` and `nginx.conf` mounted from disk on port 4200, so an edit
+  shows on the next reload. Stop the compose container first; the backend must be running.
