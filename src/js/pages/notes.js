@@ -238,9 +238,9 @@ async function loadList() {
     if (state.searchType === 'semantic') params.top_k = state.topK;
   }
   try {
-    const data = await api.listNotes(params);
+    const [data, names] = await Promise.all([api.listNotes(params), isAdmin ? loadOwnerNames() : null]);
     if (seq !== listSeq) return;
-    renderList(data);
+    renderList(data, names);
   } catch (err) {
     if (seq !== listSeq) return;
     setChildren(noteList);
@@ -256,7 +256,7 @@ async function loadList() {
   }
 }
 
-function renderList(data) {
+function renderList(data, names) {
   const pages = Math.max(data.pages || 0, 1);
   if (state.page > pages) { // e.g. the last note of the last page was deleted
     state.page = pages;
@@ -275,7 +275,7 @@ function renderList(data) {
   setChildren(noteList, data.items.map((n) => el('li', {},
     noteLink(n.id, { class: 'note-row', 'aria-current': n.id === state.openId ? 'true' : null },
       el('span', { class: 'note-row-text' }, n.content),
-      el('span', { class: 'note-row-meta' }, rowMeta(n))),
+      el('span', { class: 'note-row-meta' }, rowMeta(n, names))),
   )));
 
   pager.hidden = total === 0;
@@ -284,9 +284,9 @@ function renderList(data) {
   nextButton.disabled = state.page >= pages;
 }
 
-function rowMeta(note) {
+function rowMeta(note, names) {
   const parts = [formatDate(note.created_at), `#${note.id}`];
-  if (isAdmin) parts.push(`user ${note.user_id}`);
+  if (isAdmin) parts.push(ownerLabel(note.user_id, names));
   if (note.score != null) parts.push(`${formatScore(note.score)} match`);
   return parts.filter(Boolean).join(' · ');
 }

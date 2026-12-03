@@ -211,7 +211,7 @@ row opens it in a new tab. Only the newest list request and the newest note requ
 
 ### List rows
 
-The text (up to two lines) and a mono meta line `date · #id`, plus `user N` for admins and "0.93 match"
+The text (up to two lines) and a mono meta line `date · #id`, plus the owner for admins (`alice (#3)`, as in the reader) and "0.93 match"
 in semantic search. The open note's row is highlighted. Empty states: "No notes yet. Write your first one
 above." / "Nothing matches “…”." A failed load shows the reason and **Try again**.
 
