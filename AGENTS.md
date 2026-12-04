@@ -17,6 +17,11 @@ When they change, check the frontend against them (`src/js/api.js`, the guards i
 
 ---
 
+## Asking questions
+- If anything in a request is unclear or can be read more than one way (which issues, which repo, what
+  should change), ask before acting instead of guessing.
+- Ask about what the app should do, in plain language; decide technical details yourself.
+
 ## Git rules
 - Work only on `feature/*` or `bugfix/*` branches. Before making any change, check the current branch; if it is not a feature/bugfix branch, create or switch to one first.
 - Never commit, push, merge, rebase, reset or force-push on `master` or `develop`, and never delete them.
