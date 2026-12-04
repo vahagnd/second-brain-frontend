@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+  - Removed the "Save anyway" button from the similar-notes warning (#13)
+    <details>
+    Detailed description: when `POST /notes` returns 409, the warning under the write box now offers only Keep editing and Discard. "Save anyway" sent the same text again, and the backend has no way to skip the similarity check, so it always got 409 again. It will come back once the backend can save a note despite similar ones. No API changes.
+    </details>
+
   - **Breaking (dev setup):** Rebuilt the frontend without a framework: plain HTML, CSS and JavaScript served by nginx (#26)
     <details>
     Detailed description: the Angular 17 app is removed together with npm (`package.json`, `angular.json`, `tsconfig*`, `src/app`, `src/environments`). Each page is now one HTML file (`login`, `notes`, `user`, `admin`) with one ES-module script in `src/js/pages/`; shared code is in `src/js/` (`api.js` for every backend call and the token, `auth.js` guards, `topbar.js`, `dialog.js`, `theme.js`, `dom.js`). Styles are `src/css/{fonts,tokens,components,app}.css` in the indigo style. There is no build step: the Dockerfile copies `src/` into `nginx:alpine`. `docker-compose.yml` is unchanged.

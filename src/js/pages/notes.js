@@ -70,18 +70,17 @@ draft.addEventListener('input', updateSaveButton);
 draft.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
-    save(false);
+    save();
   }
 });
 compose.addEventListener('submit', (e) => {
   e.preventDefault();
-  save(false);
+  save();
 });
 
-/** force: "Save anyway" after the similar-notes warning (sends the same text again). */
-async function save(force) {
+async function save() {
   const content = draft.value.trim();
-  if (!content || saving || (inConflict && !force)) return;
+  if (!content || saving || inConflict) return;
   saving = true;
   updateSaveButton();
   setChildren(composeMsg);
@@ -112,7 +111,6 @@ function showConflict(body) {
         n.score != null ? el('span', { class: 'similar-score' }, `${formatScore(n.score)} match`) : null),
     ))) : null,
     el('div', { class: 'ui-row' },
-      el('button', { class: 'ui-btn ui-btn--primary ui-btn--sm', type: 'button', onclick: () => save(true) }, 'Save anyway'),
       el('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'button', onclick: keepEditing }, 'Keep editing'),
       el('button', { class: 'ui-btn ui-btn--soft ui-btn--sm', type: 'button', onclick: discardDraft }, 'Discard'),
     ),

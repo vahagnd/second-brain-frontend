@@ -198,8 +198,9 @@ row opens it in a new tab. Only the newest list request and the newest note requ
   saves it with `POST /notes` (text trimmed).
 - On success the box clears, the list reloads from page 1 and the new note opens in the reader.
 - On **409**, a warning under the box shows the `message` and the `similar_notes` (each links to that note
-  and shows its score as "0.97 match") and offers **Save anyway** (sends the same text again), **Keep
-  editing** (unlocks the box) or **Discard** (clears it). The box is read-only while the warning shows.
+  and shows its score as "0.97 match") and offers **Keep editing** (unlocks the box) or **Discard**
+  (clears it). The box is read-only while the warning shows. There is no "Save anyway": the backend
+  rejects the same text again with 409, so it waits for a backend option to skip the check.
 - Other failures show "Could not save the note." with the reason.
 
 ### Search, sort, pages
