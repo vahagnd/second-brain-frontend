@@ -204,7 +204,9 @@ row opens it in a new tab. Only the newest list request and the newest note requ
 
 ### Search, sort, pages
 
-- Search field + **Search** button (Enter also searches). A **Keyword / Semantic** switch sets
+- Search field that searches as you type: the list reloads once typing pauses for 300 ms (Keyword) or
+  600 ms (Semantic), and Enter searches at once. Emptying the field shows all notes again. Older
+  responses never overwrite newer ones. A **Keyword / Semantic** switch sets
   `search_type` (`like` / `semantic`, Keyword by default); Semantic also shows a **Results** count
   (`top_k`, default 5). Switching the type or changing the count re-runs an active search.
   **Clear search** appears while a search is active.

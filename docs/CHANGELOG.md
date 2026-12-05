@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+  - Notes search runs as you type (#4)
+    <details>
+    Detailed description: the notes search field no longer needs a button. Typing reloads the list once typing pauses for 300 ms in Keyword mode or 600 ms in Semantic mode, which costs more on the server. Enter still searches at once. Nothing is sent if the trimmed text has not changed. Emptying the field, by hand or with the field's clear (×) button, shows all notes again, and **Clear search** works as before. The **Search** button is removed. Requests are the same `GET /notes` calls as before (`search`, `search_type`, `top_k`, page 1). Only the newest response renders, so a slow semantic result cannot replace a newer one. No API changes.
+    </details>
+
   - **Breaking (dev setup):** Rebuilt the frontend without a framework: plain HTML, CSS and JavaScript served by nginx (#26)
     <details>
     Detailed description: the Angular 17 app is removed together with npm (`package.json`, `angular.json`, `tsconfig*`, `src/app`, `src/environments`). Each page is now one HTML file (`login`, `notes`, `user`, `admin`) with one ES-module script in `src/js/pages/`; shared code is in `src/js/` (`api.js` for every backend call and the token, `auth.js` guards, `topbar.js`, `dialog.js`, `theme.js`, `dom.js`). Styles are `src/css/{fonts,tokens,components,app}.css` in the indigo style. There is no build step: the Dockerfile copies `src/` into `nginx:alpine`. `docker-compose.yml` is unchanged.
