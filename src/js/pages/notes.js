@@ -19,6 +19,8 @@ const SORTS = [
 ];
 const PAGE_SIZES = [5, 10, 25, 50].map((n) => [n, `${n} per page`]);
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+// Search runs on its own once typing pauses this long. Semantic search is slower on the server, so it waits longer.
+const SEARCH_DELAY = { like: 300, semantic: 600 };
 
 const user = await requireUser();
 const isAdmin = user.role === 'admin';
@@ -152,19 +154,24 @@ const typeSwitch = seg([['like', 'Keyword'], ['semantic', 'Semantic']], state.se
 typeSwitch.classList.add('ui-seg--sm');
 
 const searchForm = el('form', { class: 'search', role: 'search' },
-  el('div', { class: 'search-row' },
-    icon('search'),
-    searchInput,
-    el('button', { class: 'ui-btn ui-btn--ghost ui-btn--sm', type: 'submit' }, 'Search')),
+  el('div', { class: 'search-row' }, icon('search'), searchInput),
   el('div', { class: 'search-opts' }, typeSwitch, topKField, clearButton),
 );
-searchForm.addEventListener('submit', (e) => {
+let searchTimer = 0;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    if (searchInput.value.trim() !== state.search) runSearch();
+  }, SEARCH_DELAY[state.searchType]);
+});
+searchForm.addEventListener('submit', (e) => { // Enter searches at once
   e.preventDefault();
   runSearch();
 });
 topKInput.addEventListener('change', () => { if (state.search) runSearch(); });
 
 function runSearch() {
+  clearTimeout(searchTimer);
   state.search = searchInput.value.trim();
   const k = Math.round(Number(topKInput.value));
   state.topK = Number.isFinite(k) && k > 0 ? k : 5;
@@ -175,6 +182,7 @@ function runSearch() {
 }
 
 function clearSearch() {
+  clearTimeout(searchTimer);
   searchInput.value = '';
   state.search = '';
   state.page = 1;
