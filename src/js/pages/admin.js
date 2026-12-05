@@ -90,6 +90,7 @@ function renderUsers() {
       td('Role', ROLE_NAMES[u.role] ?? u.role, 'muted'),
       td('', [
         rowButton('Rename', () => renameUser(u)),
+        u.id === me.id ? null : rowButton('Change role', () => changeRole(u)),
         rowButton('Reset password', () => resetPassword(u)),
         rowButton('Delete', () => deleteUser(u), 'btn-quiet'),
       ], 'actions'),
@@ -139,6 +140,31 @@ async function renameUser(u) {
     loadUsers();
   }
 }
+
+// Not offered on your own row: the backend refuses it (409), so there is always an admin left.
+async function changeRole(u) {
+  let newRole = u.role;
+  const done = await formDialog({
+    title: `Change role for ${u.username}`,
+    message: 'If the role changes, all of their sessions are signed out and they must sign in again.',
+    fields: [{ name: 'role', label: 'Role', options: ROLES, value: u.role }],
+    submitLabel: 'Change role',
+    busyLabel: 'Changing…',
+    action: async ({ role }) => {
+      newRole = role;
+      if (role !== u.role) await api.setUserRole(u.id, role);
+    },
+  });
+  if (!done) return;
+  if (newRole === u.role) {
+    usersStatus.set('ok', `${u.username} is already ${roleLabel(newRole)}. Nothing changed.`);
+    return;
+  }
+  usersStatus.set('ok', `${u.username} is now ${roleLabel(newRole)}. All of their sessions were signed out.`);
+  loadUsers();
+}
+
+const roleLabel = (role) => (role === 'admin' ? 'an Administrator' : 'a User');
 
 async function resetPassword(u) {
   const done = await formDialog({
