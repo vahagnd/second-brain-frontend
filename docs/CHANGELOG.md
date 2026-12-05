@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+  - Admins can change a user's role from the Users table (#11)
+    <details>
+    Detailed description: each row in Administration → Users, except your own, has a **Change role** button. It opens a dialog with a Role select (User / Administrator), set to the current role, and a note that a change signs the user out of all sessions. Submitting a different role calls `PATCH /admin/users/{id}/role` (new `api.setUserRole`); the footer then says "carol is now an Administrator. All of their sessions were signed out." and the table reloads. Submitting the same role sends no request and says "Nothing changed." Errors (404, 409 for your own role, network) show inside the dialog, which stays open. Your own row has no button because the backend refuses to change your own role, so one admin always remains. `formDialog` takes an optional `message` shown above the fields. `docs/analytics/API.md` and `docs/API_CHANGELOG.md` are re-copied from the backend (role endpoint, initial admin seed, `POST /admin/users` now rejects unknown roles with 422; the New user dialog only offers User and Administrator, so it is unaffected).
+    </details>
+
   - **Breaking (dev setup):** Rebuilt the frontend without a framework: plain HTML, CSS and JavaScript served by nginx (#26)
     <details>
     Detailed description: the Angular 17 app is removed together with npm (`package.json`, `angular.json`, `tsconfig*`, `src/app`, `src/environments`). Each page is now one HTML file (`login`, `notes`, `user`, `admin`) with one ES-module script in `src/js/pages/`; shared code is in `src/js/` (`api.js` for every backend call and the token, `auth.js` guards, `topbar.js`, `dialog.js`, `theme.js`, `dom.js`). Styles are `src/css/{fonts,tokens,components,app}.css` in the indigo style. There is no build step: the Dockerfile copies `src/` into `nginx:alpine`. `docker-compose.yml` is unchanged.

@@ -285,13 +285,16 @@ its section is shown. Nothing navigates away: edits use dialogs.
   row:
   - **Rename**: form dialog → `PATCH /admin/users/{id}`; 409 → "That username is already taken." inside
     the dialog.
+  - **Change role** (not on your own row; the backend refuses it with 409): form dialog with a Role select
+    (User / Administrator) and the warning that a change signs the user out everywhere →
+    `PATCH /admin/users/{id}/role`. Choosing the current role sends nothing and says "Nothing changed."
   - **Reset password**: form dialog → `PATCH /admin/users/{id}/password`. This deletes all of that user's
     tokens; when admins reset their own password here, their next request gets a 401 and they go to
     `/login`.
   - **Delete**: confirm dialog → `DELETE /admin/users/{id}` (a stronger warning on your own account).
 - **New user**: form dialog with Username, Password and Role → `POST /admin/users`; 409 → "That username is
   already taken." inside the dialog.
-- Footer: the last action's result on the left ("User “carol” created.", "Username changed.", "Password
+- Footer: the last action's result on the left ("User “carol” created.", "Username changed.", "carol is now an Administrator. …", "Password
   reset for …", "User … deleted."), the row count on the right ("3 users", or "1 of 3 users" while
   searching).
 

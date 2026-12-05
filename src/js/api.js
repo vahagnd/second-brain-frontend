@@ -121,6 +121,7 @@ export const api = {
   setUserPassword: (id, newPassword) => request('PATCH', `/admin/users/${encodeURIComponent(id)}/password`, {
     body: { new_password: newPassword },
   }),
+  setUserRole: (id, role) => request('PATCH', `/admin/users/${encodeURIComponent(id)}/role`, { body: { role } }),
   deleteUser: (id) => request('DELETE', `/admin/users/${encodeURIComponent(id)}`),
   listFeedback: () => request('GET', '/admin/feedback'),
   deleteFeedback: (id) => request('DELETE', `/admin/feedback/${encodeURIComponent(id)}`),

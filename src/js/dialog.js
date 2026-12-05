@@ -89,10 +89,10 @@ export function confirmDialog({ title, message, confirmLabel = 'Delete', busyLab
 
 /**
  * A small form in a dialog. fields: [{ name, label, type, value, autocomplete, options: [[value, text]] }].
- * Every field is required. `action(values)` runs on submit; if it throws, the error shows and the dialog
+ * Every field is required. `message`, if given, shows above the fields. `action(values)` runs on submit; if it throws, the error shows and the dialog
  * stays open. Resolves true after a successful submit, false when cancelled.
  */
-export function formDialog({ title, fields, submitLabel = 'Save', busyLabel = 'Saving…', action }) {
+export function formDialog({ title, message, fields, submitLabel = 'Save', busyLabel = 'Saving…', action }) {
   const d = baseDialog(title);
   const controls = {};
   const form = el('form', { class: 'dialog-form', novalidate: true });
@@ -139,6 +139,7 @@ export function formDialog({ title, fields, submitLabel = 'Save', busyLabel = 'S
     }
   });
 
+  if (message) d.body.append(el('p', { class: 'dialog-text' }, message));
   d.body.append(form);
   form.id = `form-${counter}`;
   submit.setAttribute('form', form.id);

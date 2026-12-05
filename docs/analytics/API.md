@@ -1,7 +1,7 @@
 # Gateway API Analytics
 
 **Base path:** `/api/v1`
-**Total endpoints:** 21
+**Total endpoints:** 22
 
 ---
 
@@ -9,8 +9,14 @@
 
 Compose start order: `postgres` (healthy) → `migrations` → `seed` → `gateway`.
 
-- **`seed`** (`python seed.py`): one-shot; downloads `EMBEDDING_MODEL` into the Hugging Face cache and
-  exits non-zero on failure, which blocks the gateway from starting.
+- **`seed`** (`python seed.py`): one-shot; runs its steps in order and exits non-zero if any fails, which
+  blocks the gateway from starting:
+  1. **Initial admin**: if no user with role `admin` exists, creates one from `ADMIN_USERNAME` /
+     `ADMIN_PASSWORD` (password stored as a bcrypt hash). If an admin already exists it does nothing, and
+     the two variables may be left empty. It fails when no admin exists and the variables are missing or
+     empty, or when `ADMIN_USERNAME` already belongs to a non-admin user. Changing `ADMIN_PASSWORD` later
+     has no effect once an admin exists.
+  2. **Embedding model**: downloads `EMBEDDING_MODEL` into the Hugging Face cache.
 - **`gateway`**: loads the embedding model in its FastAPI lifespan handler; no requests are served until
   the model is in memory.
 - **`hf_cache` volume**: shared by `seed` and `gateway` at `/hf_cache` (`HF_HOME=/hf_cache`), so the model
@@ -20,6 +26,8 @@ Compose start order: `postgres` (healthy) → `migrations` → `seed` → `gatew
 |----------|---------|---------|---------|
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | seed, gateway | sentence-transformers model name |
 | `HF_HOME` | `/hf_cache` (set in compose) | seed, gateway | Hugging Face cache directory |
+| `ADMIN_USERNAME` | none | seed | Username of the initial admin; required only while no admin exists |
+| `ADMIN_PASSWORD` | none | seed | Password of the initial admin; required only while no admin exists |
 
 Outside compose, run `python seed.py` before the gateway, or let the gateway download the model at startup.
 
@@ -50,6 +58,7 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
 | 19 | DELETE | `/admin/users/{user_id}` | admin | Yes | Yes | 204 |
 | 20 | PATCH | `/admin/users/{user_id}` | admin | Yes | Yes | 200 |
 | 21 | PATCH | `/admin/users/{user_id}/password` | admin | Yes | Yes | 200 |
+| 22 | PATCH | `/admin/users/{user_id}/role` | admin | Yes | Yes | 200 |
 
 ---
 
@@ -371,6 +380,7 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
     "role": "user"
   }
   ```
+  `role` is `"user"` (default) or `"admin"`; any other value returns `422`.
 - **Response 201:**
   ```json
   {
@@ -546,6 +556,38 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
 
 ---
 
+#### `PATCH /admin/users/{user_id}/role`
+
+- **Description:** Change a user's role. When the role actually changes, all of that user's auth tokens are
+  deleted, logging out every session; setting the role a user already has changes nothing and keeps their
+  sessions. An admin cannot change their own role, so at least one admin always remains.
+- **Auth:** Bearer token - admin role required
+- **Path Parameters:**
+
+  | Parameter | Type | Description |
+  |-----------|------|-------------|
+  | `user_id` | int | User ID |
+
+- **Request Body:**
+  ```json
+  { "role": "user | admin" }
+  ```
+- **Response 200:**
+  ```json
+  {
+    "id": 1,
+    "username": "string",
+    "role": "string"
+  }
+  ```
+- **Response 401:** Unauthenticated
+- **Response 403:** Forbidden - admin role required
+- **Response 404:** User not found
+- **Response 409:** Cannot change your own role
+- **Response 422:** `role` is not `user` or `admin`
+
+---
+
 ## Statistics
 
 ### Endpoint Count by Tag
@@ -554,19 +596,19 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
 |-----|------:|
 | health | 1 |
 | system | 1 |
-| auth | 4 |
+| auth | 3 |
 | users | 4 |
 | notes | 4 |
-| admin | 8 |
+| admin | 9 |
 | **Total** | **22** |
 
 ### HTTP Method Distribution
 
 | Method | Count |
 |--------|------:|
-| GET | 9 |
+| GET | 8 |
 | POST | 6 |
-| PATCH | 4 |
+| PATCH | 5 |
 | DELETE | 3 |
 | **Total** | **22** |
 
@@ -574,9 +616,9 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
 
 | Category | Count |
 |----------|------:|
-| No auth required | 5 |
+| No auth required | 4 |
 | Auth required (any role) | 9 |
-| Auth required (admin only) | 8 |
+| Auth required (admin only) | 9 |
 | **Total** | **22** |
 
 ### Status Code Usage
@@ -588,5 +630,5 @@ Outside compose, run `python seed.py` before the gateway, or let the gateway dow
 | 204 | No Content | 3 |
 | 401 | Unauthorized | 19 |
 | 403 | Forbidden | 13 |
-| 404 | Not Found | 7 |
-| 409 | Conflict | 5 |
+| 404 | Not Found | 8 |
+| 409 | Conflict | 6 |
